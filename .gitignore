@@ -1,0 +1,24 @@
+# Entornos virtuales
+.venv/
+venv/
+
+# Artefactos Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Datos sensibles / generados del proyecto
+inputs/*
+!inputs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store
