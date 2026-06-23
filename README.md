@@ -100,9 +100,10 @@ Se generan en la carpeta `outputs/`:
 
 | Archivo | Descripción |
 |---------|-------------|
-| `reporte_triada.xlsx` | Excel con 5 hojas: Resumen Ejecutivo, Triada Completa, Sin Correo, Sin Acceso, Matches Dudosos |
-| `reporte_triada.pdf` | PDF con visualizaciones: embudos, gráficos comparativos, distribución temporal |
-| `matching_dudoso.xlsx` | (Solo si hay casos) Matches con similitud 70-85% para revisión manual |
+| `cruce_bases_triada.xlsx` | Excel plano con 4 hojas: Cruce Completo, Matches Dudosos, Sin Correo y Con Correo Sin Acceso. Ideal para realizar tablas dinámicas. |
+| `reporte_analisis_triada.xlsx` | Excel ejecutivo con tablas formateadas y métricas consolidadas (cobertura, adopción y desglose temporal) con formato numérico nativo. |
+| `reporte_triada.pdf` | PDF de alta calidad con 5 páginas para directivos. Incluye KPI, tablas ejecutivas, gráficos de embudo, brechas de creación, tasas de adopción y distribución de recencia, conclusiones y alertas. |
+| `matching_dudoso.xlsx` | (Retrocompatibilidad) Contiene únicamente los matches con similitud del 70% al 85% para revisión manual. |
 
 ---
 

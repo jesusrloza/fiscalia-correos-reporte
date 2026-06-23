@@ -11,13 +11,13 @@ from config import (
     INPUTS_DIR, OUTPUTS_DIR, RRHH_FILE, USER_DOWNLOAD_FILE,
     RRHH_HEADER_ROW, SOLO_ACTIVOS, COLUMNA_ESTATUS, VALOR_ACTIVO,
     PATRONES_TRIADA, EXCLUSIONES_PUESTO, UMBRAL_MATCHING, UMBRAL_DUDOSO,
-    PERIODOS_ACCESO, NOMBRE_EXCEL, NOMBRE_PDF, NOMBRE_DUDOSOS,
+    PERIODOS_ACCESO, NOMBRE_EXCEL_CRUCE, NOMBRE_EXCEL_ANALISIS, NOMBRE_PDF, NOMBRE_DUDOSOS,
     FECHA_REFERENCIA,
 )
 from src.data_loader import cargar_rrhh, cargar_user_download, preparar_nombres_user_download
 from src.matcher import realizar_matching
 from src.analyzer import analizar_embudo, generar_resumen
-from src.excel_reporter import generar_excel, generar_excel_dudosos
+from src.excel_reporter import generar_excel_cruce, generar_excel_analisis, generar_excel_dudosos
 from src.pdf_reporter import generar_pdf
 
 
@@ -117,7 +117,8 @@ def main():
 
     # 7. Generar reportes
     print("\n📄 Generando reportes...")
-    generar_excel(df_triada, resumen, PERIODOS_ACCESO, OUTPUTS_DIR / NOMBRE_EXCEL, fecha_ref)
+    generar_excel_cruce(df_triada, OUTPUTS_DIR / NOMBRE_EXCEL_CRUCE)
+    generar_excel_analisis(resumen, PERIODOS_ACCESO, OUTPUTS_DIR / NOMBRE_EXCEL_ANALISIS, fecha_ref)
     generar_pdf(df_triada, resumen, PERIODOS_ACCESO, OUTPUTS_DIR / NOMBRE_PDF, fecha_ref)
     generar_excel_dudosos(df_triada, OUTPUTS_DIR / NOMBRE_DUDOSOS)
 

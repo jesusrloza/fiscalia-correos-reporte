@@ -5,17 +5,69 @@ from unidecode import unidecode
 import sys
 
 
-def _auto_detectar(directorio: Path, extensiones: list[str]) -> Path:
-    """Detecta automáticamente el primer archivo con la extensión dada."""
-    for ext in extensiones:
-        archivos = sorted(directorio.glob(f"*{ext}"))
-        # Excluir archivos temporales de Excel
-        archivos = [a for a in archivos if not a.name.startswith("~$")]
-        if archivos:
-            return archivos[0]
-    raise FileNotFoundError(
-        f"No se encontró ningún archivo {extensiones} en {directorio}"
-    )
+def detectar_archivos(inputs_dir: Path) -> tuple[Path, Path]:
+    """Detecta automáticamente el archivo de RRHH y el de Google Workspace.
+    Retorna: (rrhh_path, gw_path)
+    """
+    archivos = [f for f in inputs_dir.glob("*") if f.is_file() and not f.name.startswith("~$") and f.suffix.lower() in [".xlsx", ".xls", ".csv"]]
+    
+    rrhh_path = None
+    gw_path = None
+    
+    # 1. Intentar por nombre de archivo
+    for f in archivos:
+        name_lower = f.name.lower()
+        if any(k in name_lower for k in ["user_download", "workspace", "google", "gw_"]):
+            gw_path = f
+        elif any(k in name_lower for k in ["usuarios", "activos", "rh", "rrhh", "expediente"]):
+            rrhh_path = f
+
+    # 2. Si no se detectó alguno por nombre, o si hay conflicto, analizar estructura
+    for f in archivos:
+        if f == rrhh_path or f == gw_path:
+            continue
+        try:
+            if f.suffix.lower() == ".csv":
+                df = pd.read_csv(f, nrows=10)
+            else:
+                df = pd.read_excel(f, nrows=10, header=None)
+            
+            columns_flat = [str(c).lower() for col in df.values for c in col if pd.notna(c)]
+            
+            any_first_name = any("first name" in c or "email address" in c or "last sign in" in c for c in columns_flat)
+            if any_first_name:
+                gw_path = f
+                continue
+                
+            any_rrhh = any("curp" in c or "puesto" in c or "estatus" in c or "región" in c for c in columns_flat)
+            if any_rrhh:
+                rrhh_path = f
+                continue
+        except Exception:
+            pass
+
+    # Fallback por orden alfabético si hay conflicto o falta alguno
+    if not rrhh_path or not gw_path:
+        xlsx_files = sorted([f for f in archivos if f.suffix.lower() in [".xlsx", ".xls"]])
+        if len(xlsx_files) >= 2:
+            if not rrhh_path:
+                rrhh_path = xlsx_files[1] if "user" in xlsx_files[0].name.lower() else xlsx_files[0]
+            if not gw_path:
+                gw_path = xlsx_files[0] if "user" in xlsx_files[0].name.lower() else xlsx_files[1]
+        elif len(xlsx_files) == 1:
+            if not rrhh_path:
+                rrhh_path = xlsx_files[0]
+            if not gw_path:
+                csv_files = [f for f in archivos if f.suffix.lower() == ".csv"]
+                if csv_files:
+                    gw_path = csv_files[0]
+
+    if not rrhh_path:
+        raise FileNotFoundError(f"No se pudo identificar el archivo de RRHH en {inputs_dir}")
+    if not gw_path:
+        raise FileNotFoundError(f"No se pudo identificar el archivo de Google Workspace (User Download) en {inputs_dir}")
+        
+    return rrhh_path, gw_path
 
 
 def cargar_rrhh(inputs_dir: Path, archivo: str | None, header_row: int) -> pd.DataFrame:
@@ -23,7 +75,7 @@ def cargar_rrhh(inputs_dir: Path, archivo: str | None, header_row: int) -> pd.Da
     if archivo:
         ruta = inputs_dir / archivo
     else:
-        ruta = _auto_detectar(inputs_dir, [".xlsx", ".xls"])
+        ruta, _ = detectar_archivos(inputs_dir)
     print(f"  → RRHH: {ruta.name}")
 
     df = pd.read_excel(ruta, header=header_row, engine="openpyxl")
@@ -39,22 +91,7 @@ def cargar_user_download(inputs_dir: Path, archivo: str | None) -> pd.DataFrame:
     if archivo:
         ruta = inputs_dir / archivo
     else:
-        # Intentar CSV primero, luego Excel
-        try:
-            ruta = _auto_detectar(inputs_dir, [".csv"])
-        except FileNotFoundError:
-            # Si hay más de un xlsx, tomar el segundo (el primero es RRHH)
-            archivos_xlsx = sorted(
-                [f for f in inputs_dir.glob("*.xlsx") if not f.name.startswith("~$")]
-            )
-            if len(archivos_xlsx) >= 2:
-                ruta = archivos_xlsx[1]
-            elif archivos_xlsx:
-                ruta = archivos_xlsx[0]
-            else:
-                raise FileNotFoundError(
-                    f"No se encontró archivo de User Download en {inputs_dir}"
-                )
+        _, ruta = detectar_archivos(inputs_dir)
     print(f"  → User Download: {ruta.name}")
 
     if ruta.suffix == ".csv":

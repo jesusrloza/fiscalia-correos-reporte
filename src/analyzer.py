@@ -21,7 +21,7 @@ def _parsear_fecha(valor) -> datetime | None:
 
 def clasificar_periodo(dias: float | None, periodos: list[tuple]) -> str:
     """Clasifica días transcurridos en un período."""
-    if dias is None:
+    if dias is None or pd.isna(dias):
         return "Sin acceso"
     for etiqueta, limite in periodos:
         if limite is None:  # último bucket

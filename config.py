@@ -22,7 +22,7 @@ RRHH_HEADER_ROW = 6  # fila 7 en Excel (0-indexed = 6)
 # ── Identificación de la Triada ────────────────────────
 # Patrones que debe CONTENER el campo Puesto (case-insensitive)
 PATRONES_TRIADA = {
-    "PDI": ["AGENTE DE POLICÍA DE INVESTIGACIÓN", "AGENTE DE POLICIA DE INVESTIGACION"],
+    "PDI": ["POLICÍA DE INVESTIGACIÓN", "POLICIA DE INVESTIGACION"],
     "Perito": ["PERITO"],
     "MP": ["MINISTERIO PÚBLICO", "MINISTERIO PUBLICO"],
 }
@@ -31,7 +31,7 @@ PATRONES_TRIADA = {
 EXCLUSIONES_PUESTO = [
     "COORDINADOR", "DIRECTOR", "TITULAR", "SUBDIRECTOR",
     "JEFE", "SUBCOORDINACIÓN", "SUBCOORDINACION",
-    "SECRETARIO", "VISITADOR",
+    "SECRETARIO", "VISITADOR", "COMANDANTE",
 ]
 
 # ── Fuzzy Matching ─────────────────────────────────────
@@ -49,7 +49,8 @@ PERIODOS_ACCESO = [
 ]
 
 # ── Reportes ───────────────────────────────────────────
-NOMBRE_EXCEL = "reporte_triada.xlsx"
+NOMBRE_EXCEL_CRUCE = "cruce_bases_triada.xlsx"
+NOMBRE_EXCEL_ANALISIS = "reporte_analisis_triada.xlsx"
 NOMBRE_PDF = "reporte_triada.pdf"
 NOMBRE_DUDOSOS = "matching_dudoso.xlsx"
 
