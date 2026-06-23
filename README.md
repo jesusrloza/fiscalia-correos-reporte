@@ -16,6 +16,14 @@ Cruza automáticamente los datos de Recursos Humanos con el directorio de Google
 usando **fuzzy matching** (coincidencia aproximada de nombres) y genera reportes
 detallados en Excel y PDF.
 
+### Audiencia de los entregables
+
+| Entregable | Audiencia | Contenido |
+|------------|-----------|-----------|
+| `reporte_triada.pdf` | Fiscal general y vicefiscales | Diagnóstico ejecutivo con KPIs, gráficos y conclusiones (sin datos personales) |
+| `reporte_analisis_triada.xlsx` | Dirección y coordinaciones | Tablas consolidadas de cobertura, adopción y recencia de acceso |
+| `cruce_bases_triada.xlsx` | TI, RRHH y operación | Detalle nominal para revisión manual, tablas dinámicas y seguimiento de casos |
+
 ### Embudo de análisis
 
 ```
@@ -102,7 +110,7 @@ Se generan en la carpeta `outputs/`:
 |---------|-------------|
 | `cruce_bases_triada.xlsx` | Excel plano con 4 hojas: Cruce Completo, Matches Dudosos, Sin Correo y Con Correo Sin Acceso. Ideal para realizar tablas dinámicas. |
 | `reporte_analisis_triada.xlsx` | Excel ejecutivo con tablas formateadas y métricas consolidadas (cobertura, adopción y desglose temporal) con formato numérico nativo. |
-| `reporte_triada.pdf` | PDF de alta calidad con 5 páginas para directivos. Incluye KPI, tablas ejecutivas, gráficos de embudo, brechas de creación, tasas de adopción y distribución de recencia, conclusiones y alertas. |
+| `reporte_triada.pdf` | PDF de alta calidad con 5 páginas para directivos. Incluye KPI, tablas ejecutivas, gráficos de embudo, brechas de creación, tasas de adopción, distribución de recencia y conclusiones (sin datos personales). |
 | `matching_dudoso.xlsx` | (Retrocompatibilidad) Contiene únicamente los matches con similitud del 70% al 85% para revisión manual. |
 
 ---
@@ -161,6 +169,9 @@ Para generar un nuevo reporte:
 1. Reemplaza los archivos en `inputs/` con los datos actualizados
 2. Ejecuta `python src/main.py`
 3. Recoge los reportes en `outputs/`
+
+- Usa **`reporte_triada.pdf`** como entregable ejecutivo ante fiscal general y vicefiscales.
+- Usa **`cruce_bases_triada.xlsx`** cuando necesites el detalle nominal de personal sin correo o con correo sin acceso (hojas *Sin Correo* y *Con Correo Sin Acceso*).
 
 No necesitas modificar código. Si la estructura de los archivos cambia, ajusta `config.py`.
 

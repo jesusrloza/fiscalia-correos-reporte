@@ -15,7 +15,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Image, Table, TableStyle,
-    PageBreak, KeepTogether,
+    PageBreak,
 )
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.pdfgen import canvas
@@ -25,7 +25,7 @@ AZUL_FGE = "#1F4E79"       # Azul Marino Principal
 AZUL_CLARO = "#2E75B6"     # Azul Medio
 VERDE = "#548235"          # Verde Muted (Activo)
 NARANJA = "#ED7D31"        # Naranja Muted (Sin Acceso)
-ROJO = "#C00000"           # Rojo Muted (Sin Correo / Alertas)
+ROJO = "#C00000"           # Rojo Muted (Sin Correo / Brecha de creación)
 GRIS = "#5F5F5F"           # Gris para texto secundario
 GRIS_TENUE = "#F9FBFD"     # Fondo zebra
 ORO = "#D4AF37"            # Dorado para divisor de portada
@@ -384,6 +384,11 @@ def generar_pdf(
         "TablaCenter_FGE", parent=style_tabla,
         alignment=TA_CENTER,
     )
+    style_tabla_header = ParagraphStyle(
+        "TablaHeader_FGE", fontName="Helvetica-Bold",
+        fontSize=7, leading=9, textColor=HexColor("#FFFFFF"),
+        alignment=TA_CENTER,
+    )
 
     elementos = []
 
@@ -486,9 +491,16 @@ def generar_pdf(
     elementos.append(Paragraph("Métricas de Adopción por Grupo Operativo", style_h2))
     
     # Tabla resumen por grupo
-    summary_data = [
-        ["Puesto de la Triada", "Universo RH", "Con Correo", "Cobertura", "Con Acceso", "Adopción / Correo", "Adopción / Universo"]
-    ]
+    summary_col_widths = [118, 54, 54, 50, 54, 68, 68]
+    summary_data = [[
+        Paragraph("Puesto de<br/>la Triada", style_tabla_header),
+        Paragraph("Universo<br/>RH", style_tabla_header),
+        Paragraph("Con<br/>Correo", style_tabla_header),
+        Paragraph("Cobertura", style_tabla_header),
+        Paragraph("Con<br/>Acceso", style_tabla_header),
+        Paragraph("Adopción<br/>/ Correo", style_tabla_header),
+        Paragraph("Adopción<br/>/ Universo", style_tabla_header),
+    ]]
     roles_order = [
         ("MP", "Ministerio Público"),
         ("PDI", "Policía de Investigación"),
@@ -508,12 +520,15 @@ def generar_pdf(
             Paragraph(f"{m['pct_acceso']}%", style_tabla_center),
         ])
 
-    t_summary = Table(summary_data, colWidths=[164, 52, 56, 52, 52, 62, 58])
+    t_summary = Table(
+        summary_data,
+        colWidths=summary_col_widths,
+        rowHeights=[30, None, None, None, None],
+    )
     t_summary.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), HexColor(AZUL_FGE)),
-        ("TEXTCOLOR", (0, 0), (-1, 0), HexColor("#FFFFFF")),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("FONTSIZE", (0, 1), (-1, -1), 8.5),
         ("ALIGN", (0, 0), (-1, -1), "CENTER"),
         ("ALIGN", (0, 1), (0, -1), "LEFT"),
         ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#CCCCCC")),
@@ -607,7 +622,7 @@ def generar_pdf(
     elementos.append(PageBreak())
 
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    # PÁGINA 5: CONCLUSIONES Y ALERTAS CRÍTICAS
+    # PÁGINA 5: CONCLUSIONES
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     elementos.append(Paragraph("Conclusiones y Acciones Recomendadas", style_h1))
     
@@ -632,51 +647,9 @@ def generar_pdf(
     ))
     elementos.append(Paragraph(
         "• <b>Seguimiento periódico:</b> Implementar reportes mensuales automáticos sobre cobertura y adopción "
-        "para dar seguimiento puntual a los indicadores por coordinación.",
+        "para dar seguimiento puntual a los indicadores por grupo operativo.",
         style_bullet
     ))
-    
-    elementos.append(Spacer(1, 10))
-    elementos.append(Paragraph("Alertas de Atención Inmediata (Muestra de Personal sin Correo)", style_h2))
-    
-    # Obtener una muestra de 11 casos críticos que no tienen correo para la tabla
-    df_alertas = df[~df["tiene_correo"]].head(11)
-    
-    alert_data = [
-        ["Nombre del Servidor Público", "Puesto en RRHH", "Región", "Estatus"]
-    ]
-    for _, r in df_alertas.iterrows():
-        puesto_display = str(r["Puesto"])
-        if len(puesto_display) > 28:
-            puesto_display = puesto_display[:26] + "..."
-        nombre_display = str(r["Nombre"])
-        if len(nombre_display) > 30:
-            nombre_display = nombre_display[:28] + "..."
-            
-        alert_data.append([
-            nombre_display,
-            puesto_display,
-            str(r["Región"]),
-            "Falta Crear Correo",
-        ])
-        
-    t_alerts = Table(alert_data, colWidths=[154, 150, 110, 90])
-    t_alerts.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), HexColor(ROJO)),
-        ("TEXTCOLOR", (0, 0), (-1, 0), HexColor("#FFFFFF")),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 8),
-        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-        ("ALIGN", (0, 1), (0, -1), "LEFT"),
-        ("ALIGN", (1, 1), (1, -1), "LEFT"),
-        ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#CCCCCC")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [HexColor("#FFF2F2"), HexColor("#FFFFFF")]),
-        ("TEXTCOLOR", (3, 1), (3, -1), HexColor(ROJO)),
-        ("FONTNAME", (3, 1), (3, -1), "Helvetica-Bold"),
-        ("TOPPADDING", (0, 0), (-1, -1), 5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-    ]))
-    elementos.append(t_alerts)
 
     # Construir documento con NumberedCanvas
     doc.build(elementos, canvasmaker=NumberedCanvas)
