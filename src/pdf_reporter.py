@@ -84,6 +84,38 @@ class NumberedCanvas(canvas.Canvas):
 
 # ── Funciones de Gráficos ─────────────────────────────
 
+def _etiqueta_segmento_barra(ax, x_centro, y_centro, ancho_pct, texto, color_interior="white"):
+    """Coloca etiqueta dentro del segmento si hay espacio; si no, fuera a la derecha."""
+    if ancho_pct >= 18:
+        ax.text(
+            x_centro, y_centro, texto,
+            va="center", ha="center", color=color_interior,
+            fontsize=8.5, fontweight="bold",
+        )
+    else:
+        ax.text(
+            x_centro + ancho_pct / 2 + 1, y_centro, texto,
+            va="center", ha="left", color="#333333",
+            fontsize=8.5, fontweight="bold",
+        )
+
+
+def _aplicar_leyenda_inferior(fig, ax, ncol: int = 2, bottom: float = 0.30):
+    """Coloca la leyenda bajo la etiqueta del eje X, sin solapar los ticks."""
+    handles, labels = ax.get_legend_handles_labels()
+    if ax.get_legend():
+        ax.get_legend().remove()
+    fig.subplots_adjust(left=0.30, bottom=bottom, right=0.97, top=0.86)
+    fig.legend(
+        handles, labels,
+        loc="upper center",
+        bbox_to_anchor=(0.55, 0.04),
+        ncol=ncol,
+        frameon=False,
+        fontsize=8,
+    )
+
+
 def _fig_to_image(fig, width_points=468, aspect_ratio=0.45) -> Image:
     """Convierte una figura Matplotlib en un objeto Image de ReportLab."""
     buf = io.BytesIO()
@@ -96,7 +128,7 @@ def _fig_to_image(fig, width_points=468, aspect_ratio=0.45) -> Image:
 def _grafico_embudo_grupos(resumen: dict) -> plt.Figure:
     """Grouped bar chart: Universo vs Con Correo vs Con Acceso por grupo."""
     roles = ["MP", "PDI", "Perito"]
-    roles_labels = ["Agentes MP (AMP)", "Policías Inv (PDI)", "Serv Periciales (SP)"]
+    roles_labels = ["Ministerio Público", "Policía de Investigación", "Servicios Periciales"]
     stages = ["Universo RH", "Correos Creados", "Cuentas Activas"]
     
     data = []
@@ -136,9 +168,9 @@ def _grafico_embudo_grupos(resumen: dict) -> plt.Figure:
 
 
 def _grafico_brecha_creacion(resumen: dict) -> plt.Figure:
-    """Stacked bar chart: Creados vs Faltantes (Brecha del área de TI)."""
+    """Stacked bar chart: Creados vs Faltantes."""
     roles = ["MP", "PDI", "Perito"]
-    roles_labels = ["AMP", "PDI", "SP"]
+    roles_labels = ["Ministerio Público", "Policía de Investigación", "Servicios Periciales"]
     
     creados_pct = []
     faltantes_pct = []
@@ -152,38 +184,43 @@ def _grafico_brecha_creacion(resumen: dict) -> plt.Figure:
         creados_val.append(m["con_correo"])
         faltantes_val.append(m["total"] - m["con_correo"])
         
-    fig, ax = plt.subplots(figsize=(6.5, 2.3))
+    fig, ax = plt.subplots(figsize=(6.5, 2.6))
     y = range(len(roles_labels))
-    
+
     bars1 = ax.barh(y, creados_pct, height=0.45, label="Creado", color=AZUL_CLARO)
-    bars2 = ax.barh(y, faltantes_pct, left=creados_pct, height=0.45, label="Pendiente de Crear (Brecha)", color=ROJO)
-    
+    bars2 = ax.barh(y, faltantes_pct, left=creados_pct, height=0.45, label="Pendiente de crear", color=ROJO)
+
     ax.set_yticks(y)
     ax.set_yticklabels(roles_labels, fontsize=8, fontweight="bold")
-    ax.set_xlabel("Porcentaje (%)", fontsize=8, fontweight="bold", color="#333333")
-    ax.set_title("Brecha de Creación de Correos (Responsabilidad del Área)", fontsize=10, fontweight="bold", color=AZUL_FGE, pad=12)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.32), ncol=2, frameon=False, fontsize=8)
+    ax.set_xlabel("Porcentaje (%)", fontsize=8, fontweight="bold", color="#333333", labelpad=10)
+    ax.set_title("Brecha de Creación de Correos", fontsize=10, fontweight="bold", color=AZUL_FGE, pad=12)
     ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
-    
+    ax.set_xlim(0, 108)
+
     for i, (bar1, bar2) in enumerate(zip(bars1, bars2)):
         w1 = bar1.get_width()
         w2 = bar2.get_width()
-        if w1 > 10:
-            ax.text(w1 / 2, bar1.get_y() + bar1.get_height()/2, f"{creados_val[i]} ({w1:.1f}%)", 
-                    va="center", ha="center", color="white", fontsize=7.5, fontweight="bold")
-        if w2 > 10:
-            ax.text(w1 + w2 / 2, bar2.get_y() + bar2.get_height()/2, f"{faltantes_val[i]} ({w2:.1f}%)", 
-                    va="center", ha="center", color="white", fontsize=7.5, fontweight="bold")
-               
-    plt.tight_layout()
+        y_pos = bar1.get_y() + bar1.get_height() / 2
+        if w1 > 0:
+            _etiqueta_segmento_barra(
+                ax, w1 / 2, y_pos, w1,
+                f"{creados_val[i]} ({w1:.1f}%)",
+            )
+        if w2 > 0:
+            _etiqueta_segmento_barra(
+                ax, w1 + w2 / 2, y_pos, w2,
+                f"{faltantes_val[i]} ({w2:.1f}%)",
+            )
+
+    _aplicar_leyenda_inferior(fig, ax, ncol=2, bottom=0.30)
     return fig
 
 
 def _grafico_adopcion_uso(resumen: dict) -> plt.Figure:
-    """Stacked bar chart: Activos vs Inactivos (Problema de adopción)."""
+    """Stacked bar chart: Con acceso vs sin acceso."""
     roles = ["MP", "PDI", "Perito"]
-    roles_labels = ["AMP", "PDI", "SP"]
+    roles_labels = ["Ministerio Público", "Policía de Investigación", "Servicios Periciales"]
     
     activos_pct = []
     nunca_pct = []
@@ -203,31 +240,39 @@ def _grafico_adopcion_uso(resumen: dict) -> plt.Figure:
         activos_val.append(m["con_acceso"])
         nunca_val.append(con_correo - m["con_acceso"])
         
-    fig, ax = plt.subplots(figsize=(6.5, 2.3))
+    fig, ax = plt.subplots(figsize=(6.5, 2.6))
     y = range(len(roles_labels))
-    
-    bars1 = ax.barh(y, activos_pct, height=0.45, label="Ha Accedido (Activo)", color=VERDE)
-    bars2 = ax.barh(y, nunca_pct, left=activos_pct, height=0.45, label="Nunca ha Accedido (Inactivo)", color=NARANJA)
-    
+
+    bars1 = ax.barh(y, activos_pct, height=0.45, label="Con acceso registrado", color=VERDE)
+    bars2 = ax.barh(y, nunca_pct, left=activos_pct, height=0.45, label="Sin acceso registrado", color=NARANJA)
+
     ax.set_yticks(y)
     ax.set_yticklabels(roles_labels, fontsize=8, fontweight="bold")
-    ax.set_xlabel("Porcentaje (%) del total de correos creados", fontsize=8, fontweight="bold", color="#333333")
-    ax.set_title("Nivel de Adopción de las Cuentas Creadas (Uso Real)", fontsize=10, fontweight="bold", color=AZUL_FGE, pad=12)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.32), ncol=2, frameon=False, fontsize=8)
+    ax.set_xlabel(
+        "Porcentaje (%) del total de correos creados",
+        fontsize=8, fontweight="bold", color="#333333", labelpad=10,
+    )
+    ax.set_title("Nivel de Adopción de las Cuentas Creadas", fontsize=10, fontweight="bold", color=AZUL_FGE, pad=12)
     ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
-    
+    ax.set_xlim(0, 108)
+
     for i, (bar1, bar2) in enumerate(zip(bars1, bars2)):
         w1 = bar1.get_width()
         w2 = bar2.get_width()
-        if w1 > 10:
-            ax.text(w1 / 2, bar1.get_y() + bar1.get_height()/2, f"{activos_val[i]} ({w1:.1f}%)", 
-                    va="center", ha="center", color="white", fontsize=7.5, fontweight="bold")
-        if w2 > 10:
-            ax.text(w1 + w2 / 2, bar2.get_y() + bar2.get_height()/2, f"{nunca_val[i]} ({w2:.1f}%)", 
-                    va="center", ha="center", color="white", fontsize=7.5, fontweight="bold")
-               
-    plt.tight_layout()
+        y_pos = bar1.get_y() + bar1.get_height() / 2
+        if w1 > 0:
+            _etiqueta_segmento_barra(
+                ax, w1 / 2, y_pos, w1,
+                f"{activos_val[i]} ({w1:.1f}%)",
+            )
+        if w2 > 0:
+            _etiqueta_segmento_barra(
+                ax, w1 + w2 / 2, y_pos, w2,
+                f"{nunca_val[i]} ({w2:.1f}%)",
+            )
+
+    _aplicar_leyenda_inferior(fig, ax, ncol=2, bottom=0.32)
     return fig
 
 
@@ -250,15 +295,19 @@ def _grafico_frecuencia_acceso(resumen: dict, periodos) -> plt.Figure:
     ax.set_yticklabels(etiquetas, fontsize=8, fontweight="bold")
     ax.invert_yaxis()
     ax.set_xlabel("Porcentaje de cuentas activas (%)", fontsize=8, fontweight="bold", color="#333333")
-    ax.set_title("Recencia del Último Acceso (Cuentas Activas)", fontsize=10, fontweight="bold", color=AZUL_FGE, pad=12)
+    ax.set_title("Antigüedad del Último Acceso", fontsize=10, fontweight="bold", color=AZUL_FGE, pad=12)
     ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
-    
+    ax.set_xlim(0, max(pcts) * 1.25 if pcts else 100)
+
     for bar, val, pct in zip(bars, valores, pcts):
         w = bar.get_width()
         if w > 0:
-            ax.text(w + 1, bar.get_y() + bar.get_height()/2, f"{val} ({pct:.1f}%)", 
-                    va="center", ha="left", fontsize=7.5, fontweight="bold", color="#333333")
+            ax.text(
+                w + 1, bar.get_y() + bar.get_height() / 2,
+                f"{val} ({pct:.1f}%)",
+                va="center", ha="left", fontsize=8.5, fontweight="bold", color="#333333",
+            )
             
     plt.tight_layout()
     return fig
@@ -314,13 +363,26 @@ def generar_pdf(
     )
     style_kpi_num = ParagraphStyle(
         "KPI_Num", fontName="Helvetica-Bold",
-        fontSize=18, leading=20, textColor=HexColor(AZUL_FGE),
+        fontSize=20, leading=22, textColor=HexColor(AZUL_FGE),
         alignment=TA_CENTER
     )
     style_kpi_label = ParagraphStyle(
         "KPI_Label", fontName="Helvetica",
         fontSize=7.5, leading=9.5, textColor=HexColor(GRIS),
         alignment=TA_CENTER
+    )
+    style_tabla = ParagraphStyle(
+        "Tabla_FGE", fontName="Helvetica",
+        fontSize=8.5, leading=11, textColor=HexColor("#333333"),
+        alignment=TA_LEFT,
+    )
+    style_tabla_bold = ParagraphStyle(
+        "TablaBold_FGE", parent=style_tabla,
+        fontName="Helvetica-Bold", alignment=TA_LEFT,
+    )
+    style_tabla_center = ParagraphStyle(
+        "TablaCenter_FGE", parent=style_tabla,
+        alignment=TA_CENTER,
     )
 
     elementos = []
@@ -361,8 +423,7 @@ def generar_pdf(
     
     # Bloque de Metadatos
     meta_text = """
-    <b>Elaborado por:</b> Dirección de Tecnologías de la Información y Comunicación<br/>
-    <b>En colaboración con:</b> Dirección General de Recursos Humanos<br/>
+    <b>Elaborado por:</b> Dirección de Tecnologías de Seguridad<br/>
     <b>Fecha de emisión:</b> %s<br/>
     <b>Ámbito:</b> Personal operativo activo de la Triada Investigadora
     """ % fecha_ref.strftime('%d de %B de %Y')
@@ -387,9 +448,8 @@ def generar_pdf(
         style_normal
     ))
     elementos.append(Paragraph(
-        "Este diagnóstico busca determinar con precisión dos vertientes críticas: primero, la <b>cobertura de creación</b> de cuentas, "
-        "que refleja la capacidad de provisión del área de TI; segundo, la <b>adopción y uso</b> real de la herramienta por parte "
-        "de los usuarios operativos, lo cual apunta a necesidades de concientización y requerimiento normativo por parte de los titulares.",
+        "Este diagnóstico busca determinar con precisión dos vertientes críticas: primero, la <b>cobertura de creación</b> "
+        "de cuentas institucionales; segundo, la <b>adopción y uso real</b> de la herramienta por parte del personal operativo.",
         style_normal
     ))
     elementos.append(Spacer(1, 10))
@@ -430,25 +490,25 @@ def generar_pdf(
         ["Puesto de la Triada", "Universo RH", "Con Correo", "Cobertura", "Con Acceso", "Adopción / Correo", "Adopción / Universo"]
     ]
     roles_order = [
-        ("MP", "Agente del Ministerio Público (AMP)"),
-        ("PDI", "Policía de Investigación (PDI)"),
-        ("Perito", "Servicios Periciales (SP)"),
+        ("MP", "Ministerio Público"),
+        ("PDI", "Policía de Investigación"),
+        ("Perito", "Servicios Periciales"),
         ("General", "Total General"),
     ]
     for key, name in roles_order:
         m = resumen[key]
         is_total = (key == "General")
         summary_data.append([
-            name if not is_total else "<b>Total General</b>",
-            f"{m['total']:,}",
-            f"{m['con_correo']:,}",
-            f"{m['pct_correo']}%",
-            f"{m['con_acceso']:,}",
-            f"{m['pct_acceso_de_correo']}%",
-            f"{m['pct_acceso']}%",
+            Paragraph(f"<b>{name}</b>", style_tabla_bold) if is_total else Paragraph(name, style_tabla),
+            Paragraph(f"{m['total']:,}", style_tabla_center),
+            Paragraph(f"{m['con_correo']:,}", style_tabla_center),
+            Paragraph(f"{m['pct_correo']}%", style_tabla_center),
+            Paragraph(f"{m['con_acceso']:,}", style_tabla_center),
+            Paragraph(f"{m['pct_acceso_de_correo']}%", style_tabla_center),
+            Paragraph(f"{m['pct_acceso']}%", style_tabla_center),
         ])
-        
-    t_summary = Table(summary_data, colWidths=[154, 55, 60, 55, 55, 65, 60])
+
+    t_summary = Table(summary_data, colWidths=[164, 52, 56, 52, 52, 62, 58])
     t_summary.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), HexColor(AZUL_FGE)),
         ("TEXTCOLOR", (0, 0), (-1, 0), HexColor("#FFFFFF")),
@@ -471,6 +531,24 @@ def generar_pdf(
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     # PÁGINA 3: EMBUDO GENERAL Y BRECHA DE CREACIÓN
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    m_sp = resumen["Perito"]
+    m_pdi = resumen["PDI"]
+    m_mp = resumen["MP"]
+    sp_sin_correo = m_sp["total"] - m_sp["con_correo"]
+    sp_pct_sin = round(100.0 - m_sp["pct_correo"], 1)
+    pdi_sin_correo = m_pdi["total"] - m_pdi["con_correo"]
+    pdi_pct_sin = round(100.0 - m_pdi["pct_correo"], 1)
+    pdi_sin_acceso = m_pdi["con_correo"] - m_pdi["con_acceso"]
+    pdi_pct_sin_acceso = round(
+        (pdi_sin_acceso / m_pdi["con_correo"] * 100.0) if m_pdi["con_correo"] else 0.0, 1
+    )
+    total_activos = resumen["General"]["con_acceso"]
+    desglose = resumen["General"]["desglose_temporal"]
+    ultimo_mes = desglose.get("Último mes", 0)
+    ultima_semana = desglose.get("Última semana", 0)
+    pct_ultimo_mes = round((ultimo_mes / total_activos * 100.0) if total_activos else 0.0, 1)
+    pct_ultima_semana = round((ultima_semana / total_activos * 100.0) if total_activos else 0.0, 1)
+
     elementos.append(Paragraph("Embudo de Adopción y Brecha de Creación", style_h1))
     elementos.append(Paragraph(
         "El análisis del embudo ilustra la caída en la adopción desde el universo de personal activo, pasando por "
@@ -485,15 +563,16 @@ def generar_pdf(
     elementos.append(Spacer(1, 10))
     
     elementos.append(Paragraph(
-        "La <b>Brecha de Creación</b> (representada en rojo) cuantifica el rezago del área responsable de TI en proveer "
-        "las cuentas. La situación más crítica se localiza en <b>Servicios Periciales (SP)</b>, donde el <b>45.0%</b> del "
-        "personal activo (189 peritos) no posee un correo electrónico. En el caso de la <b>PDI</b>, la brecha es del <b>32.7%</b> (291 agentes).",
+        f"La <b>Brecha de Creación</b>, representada en rojo, cuantifica el personal activo sin correo institucional. "
+        f"La situación más crítica se localiza en <b>Servicios Periciales</b>, donde el <b>{sp_pct_sin}%</b> del "
+        f"personal activo ({sp_sin_correo:,} personas) no posee un correo electrónico. En <b>Policía de Investigación</b>, "
+        f"la brecha es del <b>{pdi_pct_sin}%</b> ({pdi_sin_correo:,} personas).",
         style_normal
     ))
     
     # Gráfico 2: Brecha de creación
     fig2 = _grafico_brecha_creacion(resumen)
-    elementos.append(_fig_to_image(fig2, aspect_ratio=0.33))
+    elementos.append(_fig_to_image(fig2, aspect_ratio=0.42))
     elementos.append(PageBreak())
 
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -501,29 +580,30 @@ def generar_pdf(
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     elementos.append(Paragraph("Diagnóstico de Adopción y Frecuencia de Uso", style_h1))
     elementos.append(Paragraph(
-        "La creación del correo institucional es solo el primer paso. El análisis de las cuentas creadas revela "
-        "que la <b>adopción real es deficiente en ciertos sectores</b>. Destaca de forma alarmante el caso de la <b>PDI</b>: "
-        "a pesar de contar con 598 cuentas creadas, el <b>62.5% de ellas (374 agentes) NUNCA ha iniciado sesión</b>. "
-        "Esto denota una preocupante falta de adopción de la herramienta institucional por parte de la fuerza de investigación.",
+        f"La creación del correo institucional es solo el primer paso. El análisis de las cuentas creadas revela "
+        f"que la <b>adopción real es deficiente en ciertos sectores</b>. Destaca el caso de <b>Policía de Investigación</b>: "
+        f"a pesar de contar con {m_pdi['con_correo']:,} cuentas creadas, el <b>{pdi_pct_sin_acceso}%</b> de ellas "
+        f"({pdi_sin_acceso:,} personas) nunca ha iniciado sesión. Esto indica una brecha significativa entre la provisión "
+        f"de cuentas y su uso efectivo.",
         style_normal
     ))
-    
+
     # Gráfico 3: Adopción y uso
     fig3 = _grafico_adopcion_uso(resumen)
-    elementos.append(_fig_to_image(fig3, aspect_ratio=0.33))
+    elementos.append(_fig_to_image(fig3, aspect_ratio=0.42))
     elementos.append(Spacer(1, 10))
     
     elementos.append(Paragraph(
-        "Por otro lado, al analizar la recencia del último acceso de las <b>888 cuentas activas</b>, se observa "
-        "un comportamiento positivo de uso frecuente: el <b>78.0% (693 usuarios) accedió en el último mes</b> y un "
-        "<b>6.9%</b> lo hizo en la última semana. Esto demuestra que los usuarios que sí han adoptado la herramienta "
-        "la emplean como un canal constante de comunicación.",
+        f"Al analizar la <b>antigüedad del último acceso</b> de las <b>{total_activos:,} cuentas activas</b>, se observa "
+        f"un comportamiento positivo de uso frecuente: el <b>{pct_ultimo_mes}% ({ultimo_mes:,} usuarios) accedió en el último mes</b> "
+        f"y el <b>{pct_ultima_semana}%</b> lo hizo en la última semana. Esto demuestra que quienes han adoptado la herramienta "
+        f"la emplean como un canal constante de comunicación.",
         style_normal
     ))
-    
+
     # Gráfico 4: Frecuencia de acceso
     fig4 = _grafico_frecuencia_acceso(resumen, periodos)
-    elementos.append(_fig_to_image(fig4, aspect_ratio=0.33))
+    elementos.append(_fig_to_image(fig4, aspect_ratio=0.38))
     elementos.append(PageBreak())
 
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -533,24 +613,26 @@ def generar_pdf(
     
     # Puntos clave con viñetas
     elementos.append(Paragraph(
-        "• <b>Priorizar Creación en SP:</b> El área de Servicios Periciales exhibe la mayor brecha de creación (45% de rezago). "
-        "Se debe implementar un programa intensivo de generación de correos para los 189 peritos faltantes.",
+        f"• <b>Priorizar creación en Servicios Periciales:</b> Este grupo exhibe la mayor brecha de creación "
+        f"({sp_pct_sin}% de rezago). Se requiere un programa intensivo de generación de correos para las "
+        f"{sp_sin_correo:,} personas faltantes.",
         style_bullet
     ))
     elementos.append(Paragraph(
-        "• <b>Campaña de Activación en PDI:</b> La Policía de Investigación presenta el principal reto de adopción: "
-        "374 agentes tienen correo creado pero nunca han accedido. El Comisario de la PDI debe emitir una directiva "
-        "para requerir la activación y uso inmediato del correo como canal oficial de comunicación.",
+        f"• <b>Campaña de activación en Policía de Investigación:</b> Este grupo presenta el principal reto de adopción: "
+        f"{pdi_sin_acceso:,} personas tienen correo creado pero nunca han accedido. Se requiere una campaña de "
+        f"activación y uso del correo como canal oficial de comunicación.",
         style_bullet
     ))
     elementos.append(Paragraph(
-        "• <b>Consolidación en AMP:</b> El Ministerio Público es el sector con mejores indicadores (87.8% de cobertura y "
-        "89.2% de adopción). Sirve como referente de adopción y se debe mantener su ritmo operativo.",
+        f"• <b>Consolidación en Ministerio Público:</b> Este grupo presenta los mejores indicadores "
+        f"({m_mp['pct_correo']}% de cobertura y {m_mp['pct_acceso_de_correo']}% de adopción). "
+        f"Sirve como referente y conviene mantener su ritmo operativo.",
         style_bullet
     ))
     elementos.append(Paragraph(
-        "• <b>Medidas de Control:</b> Implementar reportes mensuales automáticos a los titulares de las áreas operativas "
-        "para que den seguimiento puntual a la adopción en sus respectivas coordinaciones.",
+        "• <b>Seguimiento periódico:</b> Implementar reportes mensuales automáticos sobre cobertura y adopción "
+        "para dar seguimiento puntual a los indicadores por coordinación.",
         style_bullet
     ))
     

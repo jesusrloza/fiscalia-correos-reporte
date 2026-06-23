@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import (
     INPUTS_DIR, OUTPUTS_DIR, RRHH_FILE, USER_DOWNLOAD_FILE,
     RRHH_HEADER_ROW, SOLO_ACTIVOS, COLUMNA_ESTATUS, VALOR_ACTIVO,
-    PATRONES_TRIADA, EXCLUSIONES_PUESTO, UMBRAL_MATCHING, UMBRAL_DUDOSO,
+    PATRONES_TRIADA, EXCLUSIONES_PUESTO, UMBRAL_MATCHING, UMBRAL_DUDOSO, UMBRAL_APELLIDO,
     PERIODOS_ACCESO, NOMBRE_EXCEL_CRUCE, NOMBRE_EXCEL_ANALISIS, NOMBRE_PDF, NOMBRE_DUDOSOS,
     FECHA_REFERENCIA,
 )
@@ -103,7 +103,9 @@ def main():
 
     # 5. Fuzzy matching
     print("\n🧩 Realizando fuzzy matching...")
-    df_triada = realizar_matching(df_triada, df_gw, UMBRAL_MATCHING, UMBRAL_DUDOSO)
+    df_triada = realizar_matching(
+        df_triada, df_gw, UMBRAL_MATCHING, UMBRAL_DUDOSO, UMBRAL_APELLIDO
+    )
 
     # 6. Análisis de embudo
     print("\n📊 Analizando embudo de adopción...")

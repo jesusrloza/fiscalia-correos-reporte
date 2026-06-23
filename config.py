@@ -37,6 +37,7 @@ EXCLUSIONES_PUESTO = [
 # ── Fuzzy Matching ─────────────────────────────────────
 UMBRAL_MATCHING = 85    # % mínimo para considerar match válido
 UMBRAL_DUDOSO = 70      # % mínimo para reportar match dudoso
+UMBRAL_APELLIDO = 80    # % mínimo de similitud entre apellidos para aceptar match
 
 # ── Períodos temporales para análisis de acceso ────────
 # (etiqueta, días máximos desde última conexión)

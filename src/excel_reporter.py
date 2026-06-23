@@ -128,6 +128,7 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
         "Frecuencia de Acceso": "Frecuencia de Acceso",
         "Calidad del Match": "Calidad del Match",
         "match_score": "Similitud % (Fuzzy Match)",
+        "match_score_apellido": "Similitud Apellidos %",
         "nombre_gw_match": "Nombre en Google Workspace"
     }
     
