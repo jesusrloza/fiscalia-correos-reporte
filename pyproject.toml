@@ -23,6 +23,7 @@ dependencies = [
 
 [project.scripts]
 fiscalia-reporte = "src.main:main"
+fiscalia-clean-output = "src.clean_output:main"
 
 [tool.setuptools.packages.find]
 where = ["."] 

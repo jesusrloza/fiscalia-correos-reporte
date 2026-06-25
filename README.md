@@ -146,10 +146,11 @@ fiscalia-correos-reporte/
 ├── README.md               # Este archivo
 ├── .gitignore              # Exclusiones de Git
 ├── config.py               # Parámetros configurables
-├── generar_datos_ejemplo.py # Genera datos de prueba
 ├── src/
 │   ├── __init__.py
 │   ├── main.py             # Punto de entrada
+│   ├── clean_output.py     # Limpia outputs/ (conserva .gitkeep)
+│   ├── generar_datos_ejemplo.py # Genera datos de prueba
 │   ├── data_loader.py      # Carga de archivos
 │   ├── matcher.py          # Fuzzy matching
 │   ├── analyzer.py         # Análisis de embudo
