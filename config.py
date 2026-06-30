@@ -52,7 +52,10 @@ PERIODOS_ACCESO = [
 # ── Reportes ───────────────────────────────────────────
 NOMBRE_EXCEL_CRUCE = "cruce_bases_triada.xlsx"
 NOMBRE_EXCEL_ANALISIS = "reporte_analisis_triada.xlsx"
-NOMBRE_PDF = "reporte_triada.pdf"
+def nombre_pdf(fecha: datetime | None = None) -> str:
+    """Nombre del PDF de reporte triada con fecha de emisión (YYYYMMDD)."""
+    fecha = fecha or datetime.now()
+    return f"reporte_triada_{fecha.strftime('%Y%m%d')}.pdf"
 NOMBRE_DUDOSOS = "matching_dudoso.xlsx"
 
 # Fecha de referencia (None = usa datetime.now() al ejecutar)

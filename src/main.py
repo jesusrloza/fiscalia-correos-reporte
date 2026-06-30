@@ -11,7 +11,7 @@ from config import (
     INPUTS_DIR, OUTPUTS_DIR, RRHH_FILE, USER_DOWNLOAD_FILE,
     RRHH_HEADER_ROW, SOLO_ACTIVOS, COLUMNA_ESTATUS, VALOR_ACTIVO,
     PATRONES_TRIADA, EXCLUSIONES_PUESTO, UMBRAL_MATCHING, UMBRAL_DUDOSO, UMBRAL_APELLIDO,
-    PERIODOS_ACCESO, NOMBRE_EXCEL_CRUCE, NOMBRE_EXCEL_ANALISIS, NOMBRE_PDF, NOMBRE_DUDOSOS,
+    PERIODOS_ACCESO, NOMBRE_EXCEL_CRUCE, NOMBRE_EXCEL_ANALISIS, nombre_pdf, NOMBRE_DUDOSOS,
     FECHA_REFERENCIA,
 )
 from src.data_loader import cargar_rrhh, cargar_user_download, preparar_nombres_user_download
@@ -121,7 +121,7 @@ def main():
     print("\n📄 Generando reportes...")
     generar_excel_cruce(df_triada, OUTPUTS_DIR / NOMBRE_EXCEL_CRUCE)
     generar_excel_analisis(resumen, PERIODOS_ACCESO, OUTPUTS_DIR / NOMBRE_EXCEL_ANALISIS, fecha_ref)
-    generar_pdf(df_triada, resumen, PERIODOS_ACCESO, OUTPUTS_DIR / NOMBRE_PDF, fecha_ref)
+    generar_pdf(df_triada, resumen, PERIODOS_ACCESO, OUTPUTS_DIR / nombre_pdf(fecha_ref), fecha_ref)
     generar_excel_dudosos(df_triada, OUTPUTS_DIR / NOMBRE_DUDOSOS)
 
     print("\n" + "=" * 60)
