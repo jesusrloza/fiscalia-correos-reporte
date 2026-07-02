@@ -161,7 +161,7 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
     _escribir_hoja_cruce(ws4, df_sin_acceso, "ED7D31") # Naranja
     
     wb.save(ruta_salida)
-    print(f"  → Excel de cruce guardado: {ruta_salida.name}")
+    print(f"  -> Excel de cruce guardado: {ruta_salida.name}")
     return ruta_salida
 
 
@@ -344,7 +344,7 @@ def generar_excel_analisis(
         ws.column_dimensions[col_letter].width = min(max_len + 4, 45)
         
     wb.save(ruta_salida)
-    print(f"  → Excel de análisis guardado: {ruta_salida.name}")
+    print(f"  -> Excel de análisis guardado: {ruta_salida.name}")
     return ruta_salida
 
 
@@ -372,5 +372,5 @@ def generar_excel_dudosos(df: pd.DataFrame, ruta_salida: Path) -> Path | None:
     ws.title = "Matches Dudosos"
     _escribir_hoja_cruce(ws, df_export, "FFC000")
     wb.save(ruta_salida)
-    print(f"  → Archivo de dudosos guardado: {ruta_salida.name}")
+    print(f"  -> Archivo de dudosos guardado: {ruta_salida.name}")
     return ruta_salida

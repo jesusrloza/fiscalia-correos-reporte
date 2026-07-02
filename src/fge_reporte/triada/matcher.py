@@ -1,11 +1,11 @@
-"""Fuzzy matching robusto entre empleados RRHH y User Download."""
+"""Fuzzy matching entre empleados RRHH y User Download."""
 import pandas as pd
 from rapidfuzz import fuzz, process
-from src.data_loader import normalizar_nombre
+
+from src.fge_reporte.common.text import normalizar_nombre
 
 
 def _extraer_apellidos(nombre_norm: str) -> str:
-    """Extrae apellidos del nombre RRHH: últimos 2 tokens (paterno + materno)."""
     if not nombre_norm:
         return ""
     tokens = nombre_norm.split()
@@ -14,27 +14,12 @@ def _extraer_apellidos(nombre_norm: str) -> str:
     return tokens[0]
 
 
-def _mejor_match(
-    nombre_rrhh: str,
-    apellidos_rrhh: str,
-    nombres_gw: list[str],
-    apellidos_gw: list[str],
-    umbral_dudoso: int,
-    umbral_apellido: int,
-) -> tuple:
-    """Encuentra el mejor match para un nombre RRHH en la lista de Google Workspace.
-
-    Retorna: (indice_mejor, score, score_apellido, nombre_gw_match)
-    Si no hay match por encima del umbral_dudoso o apellidos no coinciden, retorna (None, 0, 0, None).
-    """
+def _mejor_match(nombre_rrhh, apellidos_rrhh, nombres_gw, apellidos_gw, umbral_dudoso, umbral_apellido):
     if not nombre_rrhh or not nombres_gw:
         return None, 0, 0, None
 
     resultado = process.extractOne(
-        nombre_rrhh,
-        nombres_gw,
-        scorer=fuzz.token_sort_ratio,
-        score_cutoff=umbral_dudoso,
+        nombre_rrhh, nombres_gw, scorer=fuzz.token_sort_ratio, score_cutoff=umbral_dudoso,
     )
     if resultado is None:
         return None, 0, 0, None
@@ -42,10 +27,8 @@ def _mejor_match(
     match_str, score, idx = resultado
     apellidos_match = apellidos_gw[idx] if idx < len(apellidos_gw) else ""
     score_apellido = fuzz.token_sort_ratio(apellidos_rrhh, apellidos_match)
-
     if score_apellido < umbral_apellido:
         return None, 0, round(score_apellido, 1), None
-
     return idx, score, round(score_apellido, 1), match_str
 
 
@@ -56,11 +39,6 @@ def realizar_matching(
     umbral_dudoso: int = 70,
     umbral_apellido: int = 80,
 ) -> pd.DataFrame:
-    """Realiza fuzzy matching entre la triada y el User Download.
-
-    Agrega columnas: email, last_sign_in, match_score, match_score_apellido,
-    match_tipo, nombre_gw_match
-    """
     df_triada = df_triada.copy()
     df_triada["nombre_norm"] = df_triada["Nombre"].apply(normalizar_nombre)
     df_triada["apellidos_norm"] = df_triada["nombre_norm"].apply(_extraer_apellidos)
@@ -71,14 +49,9 @@ def realizar_matching(
     resultados = []
     for _, row in df_triada.iterrows():
         idx, score, score_apellido, nombre_match = _mejor_match(
-            row["nombre_norm"],
-            row["apellidos_norm"],
-            nombres_gw,
-            apellidos_gw,
-            umbral_dudoso,
-            umbral_apellido,
+            row["nombre_norm"], row["apellidos_norm"],
+            nombres_gw, apellidos_gw, umbral_dudoso, umbral_apellido,
         )
-
         if idx is not None:
             fila_gw = df_gw.iloc[idx]
             resultados.append({
@@ -99,15 +72,11 @@ def realizar_matching(
                 "match_tipo": "sin_match",
             })
 
-    df_match = pd.DataFrame(resultados, index=df_triada.index)
-    df_triada = pd.concat([df_triada, df_match], axis=1)
-
-    df_triada.loc[df_triada["match_tipo"] == "dudoso", "email"] = None
-    df_triada.loc[df_triada["match_tipo"] == "dudoso", "last_sign_in"] = None
+    df_triada = pd.concat([df_triada, pd.DataFrame(resultados, index=df_triada.index)], axis=1)
+    df_triada.loc[df_triada["match_tipo"] == "dudoso", ["email", "last_sign_in"]] = None
 
     n_seguro = (df_triada["match_tipo"] == "seguro").sum()
     n_dudoso = (df_triada["match_tipo"] == "dudoso").sum()
     n_sin = (df_triada["match_tipo"] == "sin_match").sum()
-    print(f"  → Matches: {n_seguro} seguros, {n_dudoso} dudosos, {n_sin} sin match")
-
+    print(f"  -> Matches: {n_seguro} seguros, {n_dudoso} dudosos, {n_sin} sin match")
     return df_triada

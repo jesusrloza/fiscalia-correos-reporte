@@ -6,28 +6,47 @@ from datetime import datetime
 BASE_DIR = Path(__file__).resolve().parent
 INPUTS_DIR = BASE_DIR / "inputs"
 OUTPUTS_DIR = BASE_DIR / "outputs"
+OUTPUTS_TRIADA_DIR = OUTPUTS_DIR / "triada"
+OUTPUTS_ORGANIGRAMA_DIR = OUTPUTS_DIR / "organigrama"
 
-# Nombres de archivos de entrada (el usuario puede cambiarlos)
-RRHH_FILE = None          # None = auto-detectar primer .xlsx en inputs/
-USER_DOWNLOAD_FILE = None  # None = auto-detectar primer .csv en inputs/
+# Nombres de archivos de entrada (None = auto-detectar)
+RRHH_FILE = None
+USER_DOWNLOAD_FILE = None
+ORGANIGRAMA_FILE = None
 
 # ── Filtros RRHH ───────────────────────────────────────
 SOLO_ACTIVOS = True
 COLUMNA_ESTATUS = "Estatus"
 VALOR_ACTIVO = "Activo"
+RRHH_HEADER_ROW = 6
 
-# Fila donde empiezan los datos reales (0-indexed, después de logos)
-RRHH_HEADER_ROW = 6  # fila 7 en Excel (0-indexed = 6)
+# ── Organigrama ────────────────────────────────────────
+ORGANIGRAMA_HEADER_ROW = 4
+DOMINIOS_INSTITUCIONALES = [
+    "fiscaliamichoacan.gob.mx",
+    "comsoc.fiscaliamichoacan.gob.mx",
+]
+
+PALABRAS_CLAVE_CORREO_AREA = [
+    "direccion", "coordinacion", "subd", "fiscalia", "vicefiscalia",
+    "carpetas", "litigacion", "juridica", "administracion", "inteligencia",
+    "transparencia", "auditoria", "instituto", "fiscalgeneral", "secretaria",
+    "comunicacion", "vinculacion", "estadistica", "planeacion", "tramites",
+    "peritos", "ministerio", "investigacion", "anticorrupcion", "archivo",
+    "capacitacion", "atencion", "bienes", "cibernetica", "control",
+    "finanzas", "informes", "litigacion", "normativa", "recursos",
+    "servicios", "unidad", "fondos", "amparos", "analisis",
+]
+
+SUFIJOS_ROL_NOMINAL = {".mp", ".sp", ".fa", ".pdi", ".ai", ".ic", ".dj", ".fd", ".ft", ".fvf", ".cfg", ".dga", ".dgtipe", ".drh"}
 
 # ── Identificación de la Triada ────────────────────────
-# Patrones que debe CONTENER el campo Puesto (case-insensitive)
 PATRONES_TRIADA = {
     "PDI": ["POLICÍA DE INVESTIGACIÓN", "POLICIA DE INVESTIGACION"],
     "Perito": ["PERITO"],
     "MP": ["MINISTERIO PÚBLICO", "MINISTERIO PUBLICO"],
 }
 
-# Puestos a EXCLUIR aunque contengan los patrones anteriores
 EXCLUSIONES_PUESTO = [
     "COORDINADOR", "DIRECTOR", "TITULAR", "SUBDIRECTOR",
     "JEFE", "SUBCOORDINACIÓN", "SUBCOORDINACION",
@@ -35,28 +54,44 @@ EXCLUSIONES_PUESTO = [
 ]
 
 # ── Fuzzy Matching ─────────────────────────────────────
-UMBRAL_MATCHING = 85    # % mínimo para considerar match válido
-UMBRAL_DUDOSO = 70      # % mínimo para reportar match dudoso
-UMBRAL_APELLIDO = 80    # % mínimo de similitud entre apellidos para aceptar match
+UMBRAL_MATCHING = 85
+UMBRAL_DUDOSO = 70
+UMBRAL_APELLIDO = 80
 
 # ── Períodos temporales para análisis de acceso ────────
-# (etiqueta, días máximos desde última conexión)
 PERIODOS_ACCESO = [
     ("Última semana", 7),
     ("Último mes", 30),
     ("Últimos 6 meses", 180),
     ("Último año", 365),
-    ("Más de un año", None),  # None = sin límite superior
+    ("Más de un año", None),
 ]
 
-# ── Reportes ───────────────────────────────────────────
+# ── Reportes Triada ────────────────────────────────────
 NOMBRE_EXCEL_CRUCE = "cruce_bases_triada.xlsx"
 NOMBRE_EXCEL_ANALISIS = "reporte_analisis_triada.xlsx"
-def nombre_pdf(fecha: datetime | None = None) -> str:
-    """Nombre del PDF de reporte triada con fecha de emisión (YYYYMMDD)."""
-    fecha = fecha or datetime.now()
-    return f"reporte_triada_{fecha.strftime('%Y%m%d')}.pdf"
 NOMBRE_DUDOSOS = "matching_dudoso.xlsx"
 
-# Fecha de referencia (None = usa datetime.now() al ejecutar)
+
+def nombre_pdf_triada(fecha: datetime | None = None) -> str:
+    fecha = fecha or datetime.now()
+    return f"reporte_triada_{fecha.strftime('%Y%m%d')}.pdf"
+
+
+# Alias retrocompatible
+nombre_pdf = nombre_pdf_triada
+
+# ── Reportes Organigrama ───────────────────────────────
+NOMBRE_EXCEL_CRUCE_ORGANIGRAMA = "cruce_organigrama.xlsx"
+NOMBRE_EXCEL_CLASIFICADOS = "correos_clasificados.xlsx"
+NOMBRE_EXCEL_ANALISIS_ORGANIGRAMA = "reporte_analisis_organigrama.xlsx"
+NOMBRE_EXCEL_SIN_CORREO_AREA = "sin_correo_area.xlsx"
+NOMBRE_EXCEL_CORREO_SIN_ACCESO = "correo_area_sin_acceso.xlsx"
+
+
+def nombre_pdf_organigrama(fecha: datetime | None = None) -> str:
+    fecha = fecha or datetime.now()
+    return f"reporte_organigrama_{fecha.strftime('%Y%m%d')}.pdf"
+
+
 FECHA_REFERENCIA = None

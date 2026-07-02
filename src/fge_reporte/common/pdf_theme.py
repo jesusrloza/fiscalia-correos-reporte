@@ -1,0 +1,154 @@
+"""Tema visual compartido para reportes PDF."""
+import io
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import seaborn as sns
+from datetime import datetime
+
+from reportlab.lib.colors import HexColor
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.platypus import Image
+from reportlab.pdfgen import canvas
+
+AZUL_FGE = "#1F4E79"
+AZUL_CLARO = "#2E75B6"
+VERDE = "#548235"
+NARANJA = "#ED7D31"
+ROJO = "#C00000"
+GRIS = "#5F5F5F"
+GRIS_TENUE = "#F9FBFD"
+ORO = "#D4AF37"
+
+sns.set_theme(style="whitegrid")
+plt.rcParams.update({
+    "font.sans-serif": "DejaVu Sans",
+    "font.family": "sans-serif",
+    "figure.dpi": 200,
+    "savefig.bbox": "tight",
+})
+
+
+def crear_estilos_pdf(estilos_base):
+    """Retorna dict de estilos Paragraph reutilizables."""
+    return {
+        "normal": ParagraphStyle(
+            "Normal_FGE", parent=estilos_base["Normal"],
+            fontName="Helvetica", fontSize=9.5, leading=13.5,
+            textColor=HexColor("#333333"), spaceAfter=8,
+        ),
+        "bullet": ParagraphStyle(
+            "Bullet_FGE", parent=estilos_base["Normal"],
+            fontName="Helvetica", fontSize=9.5, leading=13.5,
+            textColor=HexColor("#333333"), leftIndent=15, bulletIndent=5, spaceAfter=5,
+        ),
+        "title": ParagraphStyle(
+            "Titulo_FGE", fontName="Helvetica-Bold",
+            fontSize=22, leading=26, textColor=HexColor(AZUL_FGE),
+            alignment=1, spaceAfter=15,
+        ),
+        "subtitle": ParagraphStyle(
+            "Subtitulo_FGE", fontName="Helvetica",
+            fontSize=12, leading=16, textColor=HexColor(AZUL_CLARO),
+            alignment=1, spaceAfter=30,
+        ),
+        "h1": ParagraphStyle(
+            "H1_FGE", fontName="Helvetica-Bold",
+            fontSize=14, leading=18, textColor=HexColor(AZUL_FGE),
+            spaceBefore=8, spaceAfter=8, keepWithNext=True,
+        ),
+        "h2": ParagraphStyle(
+            "H2_FGE", fontName="Helvetica-Bold",
+            fontSize=11, leading=15, textColor=HexColor(AZUL_CLARO),
+            spaceBefore=6, spaceAfter=6, keepWithNext=True,
+        ),
+        "kpi_num": ParagraphStyle(
+            "KPI_Num", fontName="Helvetica-Bold",
+            fontSize=20, leading=22, textColor=HexColor(AZUL_FGE), alignment=1,
+        ),
+        "kpi_label": ParagraphStyle(
+            "KPI_Label", fontName="Helvetica",
+            fontSize=7.5, leading=9.5, textColor=HexColor(GRIS), alignment=1,
+        ),
+        "tabla": ParagraphStyle(
+            "Tabla_FGE", fontName="Helvetica",
+            fontSize=8.5, leading=11, textColor=HexColor("#333333"), alignment=0,
+        ),
+        "tabla_bold": ParagraphStyle(
+            "TablaBold_FGE", fontName="Helvetica-Bold",
+            fontSize=8.5, leading=11, textColor=HexColor("#333333"), alignment=0,
+        ),
+        "tabla_center": ParagraphStyle(
+            "TablaCenter_FGE", fontName="Helvetica",
+            fontSize=8.5, leading=11, textColor=HexColor("#333333"), alignment=1,
+        ),
+        "tabla_header": ParagraphStyle(
+            "TablaHeader_FGE", fontName="Helvetica-Bold",
+            fontSize=7, leading=9, textColor=HexColor("#FFFFFF"), alignment=1,
+        ),
+    }
+
+
+def make_numbered_canvas(header_right: str):
+    """Factory de canvas con subtítulo de cabecera configurable."""
+
+    class _NumberedCanvas(canvas.Canvas):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._saved_page_states = []
+
+        def showPage(self):
+            self._saved_page_states.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            num_pages = len(self._saved_page_states)
+            for state in self._saved_page_states:
+                self.__dict__.update(state)
+                self._draw_decorations(num_pages)
+                super().showPage()
+            super().save()
+
+        def _draw_decorations(self, page_count):
+            if self._pageNumber == 1:
+                return
+            self.saveState()
+            self.setFont("Helvetica", 8)
+            self.setFillColor(HexColor(GRIS))
+            self.setStrokeColor(HexColor("#E2E2E2"))
+            self.setLineWidth(0.5)
+            self.line(54, 735, 558, 735)
+            self.drawString(54, 742, "FISCALÍA GENERAL DEL ESTADO DE MICHOACÁN")
+            self.drawRightString(558, 742, header_right)
+            self.line(54, 55, 558, 55)
+            self.drawString(54, 42, f"Generado: {datetime.now().strftime('%d/%m/%Y')}")
+            self.drawRightString(558, 42, f"Página {self._pageNumber} de {page_count}")
+            self.restoreState()
+
+    return _NumberedCanvas
+
+
+def etiqueta_segmento_barra(ax, x_centro, y_centro, ancho_pct, texto, color_interior="white"):
+    if ancho_pct >= 18:
+        ax.text(x_centro, y_centro, texto, va="center", ha="center",
+                color=color_interior, fontsize=8.5, fontweight="bold")
+    else:
+        ax.text(x_centro + ancho_pct / 2 + 1, y_centro, texto, va="center", ha="left",
+                color="#333333", fontsize=8.5, fontweight="bold")
+
+
+def aplicar_leyenda_inferior(fig, ax, ncol: int = 2, bottom: float = 0.30):
+    handles, labels = ax.get_legend_handles_labels()
+    if ax.get_legend():
+        ax.get_legend().remove()
+    fig.subplots_adjust(left=0.30, bottom=bottom, right=0.97, top=0.86)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.55, 0.04),
+               ncol=ncol, frameon=False, fontsize=8)
+
+
+def fig_to_image(fig, width_points=468, aspect_ratio=0.45) -> Image:
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", bbox_inches="tight", dpi=200)
+    plt.close(fig)
+    buf.seek(0)
+    return Image(buf, width=width_points, height=width_points * aspect_ratio)

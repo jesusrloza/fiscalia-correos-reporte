@@ -1,4 +1,4 @@
-"""Elimina los archivos generados en outputs/, conservando .gitkeep."""
+"""Elimina archivos generados en outputs/, conservando .gitkeep."""
 import sys
 from pathlib import Path
 
@@ -10,21 +10,31 @@ GITKEEP = ".gitkeep"
 
 
 def clean_outputs() -> int:
-    """Borra el contenido de outputs/ excepto .gitkeep. Retorna cantidad de archivos eliminados."""
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
-
-    gitkeep = OUTPUTS_DIR / GITKEEP
-    if not gitkeep.exists():
-        gitkeep.touch()
-
     removed = 0
-    for path in OUTPUTS_DIR.iterdir():
+
+    for path in sorted(OUTPUTS_DIR.rglob("*"), reverse=True):
         if path.name == GITKEEP:
             continue
         if path.is_file():
             path.unlink()
             removed += 1
-            print(f"  Eliminado: {path.name}")
+            print(f"  Eliminado: {path.relative_to(OUTPUTS_DIR)}")
+        elif path.is_dir() and path != OUTPUTS_DIR:
+            try:
+                path.rmdir()
+            except OSError:
+                pass
+
+    for sub in ("triada", "organigrama"):
+        (OUTPUTS_DIR / sub).mkdir(exist_ok=True)
+        gitkeep = OUTPUTS_DIR / sub / GITKEEP
+        if not gitkeep.exists():
+            gitkeep.touch()
+
+    root_gitkeep = OUTPUTS_DIR / GITKEEP
+    if not root_gitkeep.exists():
+        root_gitkeep.touch()
 
     return removed
 
@@ -32,10 +42,7 @@ def clean_outputs() -> int:
 def main() -> None:
     print(f"Limpiando {OUTPUTS_DIR}...")
     count = clean_outputs()
-    if count:
-        print(f"Listo. {count} archivo(s) eliminado(s).")
-    else:
-        print("No había archivos que eliminar.")
+    print(f"Listo. {count} archivo(s) eliminado(s)." if count else "No había archivos que eliminar.")
 
 
 if __name__ == "__main__":
