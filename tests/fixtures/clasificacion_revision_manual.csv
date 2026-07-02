@@ -1,0 +1,60 @@
+﻿email,esperado,nota
+delitos.fa@fiscaliamichoacan.gob.mx,area,Contiene palabra clave de área ('delitos') y sufijo institucional ('.fa').
+policia.fa@fiscaliamichoacan.gob.mx,area,Contiene palabra clave de área/función ('policia') y sufijo ('.fa').
+servicio.profesional.ic@fiscaliamichoacan.gob.mx,area,Contiene palabras clave funcionales ('servicio' y 'profesional') y sufijo ('.ic').
+cbarrera@fiscaliamichoacan.gob.mx,nominal,Estructura válida de Inicial + Apellido ('c' + 'barrera').
+juridico@fiscaliamichoacan.gob.mx,area,Palabra clave abstracta de área ('juridico').
+normatividad.dj@fiscaliamichoacan.gob.mx,area,Palabra clave funcional ('normatividad') y sufijo ('.dj').
+promocion.dj@fiscaliamichoacan.gob.mx,area,Palabra clave funcional ('promocion') y sufijo ('.dj').
+contencioso.dj@fiscaliamichoacan.gob.mx,area,Palabra clave funcional ('contencioso') y sufijo ('.dj').
+dgtipe@fiscaliamichoacan.gob.mx,area,Acrónimo institucional de la Dirección General ('dgtipe').
+dti.dgtipe@fiscaliamichoacan.gob.mx,area,Combinación de acrónimos de área ('dti' + 'dgtipe').
+desarrollo.innovacion.dgtipe@fiscaliamichoacan.gob.mx,area,Palabras clave de área ('desarrollo' e 'innovacion') con sufijo ('dgtipe').
+tecnologias.seguridad@fiscaliamichoacan.gob.mx,area,Palabras clave funcionales ('tecnologias' y 'seguridad').
+patrimonio.dga@fiscaliamichoacan.gob.mx,area,Palabra clave ('patrimonio') con sufijo de la dirección general ('.dga').
+nvelez.mp@fiscaliamichoacan.gob.mx,nominal,Inicial + Apellido ('n' + 'velez') con sufijo de cargo ('.mp').
+sub.operaciones@fiscaliamichoacan.gob.mx,area,Correo genérico de puesto ('sub.operaciones').
+mandamientos.pi@fiscaliamichoacan.gob.mx,area,Palabra clave operativa ('mandamientos') con sufijo de policía de investigación ('.pi').
+sub.tecnica@fiscaliamichoacan.gob.mx,area,Correo genérico de puesto ('sub.tecnica').
+aquiroga.fa@fiscaliamichoacan.gob.mx,nominal,Inicial + Apellido ('a' + 'quiroga') con sufijo ('.fa').
+sub.policial@fiscaliamichoacan.gob.mx,area,Correo genérico de puesto ('sub.policial').
+subc.especial.explosivos@fiscaliamichoacan.gob.mx,area,Identificadores de puesto y área ('subc.especial.explosivos').
+medicina.forense.titular@fiscaliamichoacan.gob.mx,area,Correo institucional del puesto ('medicina.forense.titular').
+evidencias.sp@fiscaliamichoacan.gob.mx,area,Palabra clave del área ('evidencias') con sufijo ('.sp').
+uecg.vcie@fiscaliamichoacan.gob.mx,area,Combinación de acrónimos de área ('uecg' + 'vcie').
+ev.vcie@fiscaliamichoacan.gob.mx,area,Acrónimo de la dirección ('ev' + 'vcie').
+sofia.cervantes@fiscaliamichoacan.gob.mx,nominal,Nombre completo estructurado ('sofia.cervantes').
+dev.vcie@fiscaliamichoacan.gob.mx,area,Acrónimo funcional de la unidad ('.vcie').
+medidas.proteccion.voct@fiscaliamichoacan.gob.mx,area,Palabras clave del área ('medidas.proteccion') con sufijo ('voct').
+cmasc@fiscaliamichoacan.gob.mx,area,Acrónimo del centro ('cmasc').
+seguimiento.cmasc@fiscaliamichoacan.gob.mx,area,Palabra clave ('seguimiento') con sufijo del centro ('cmasc').
+coalcoman@fiscaliamichoacan.gob.mx,area,Nombre de municipio/región ('coalcoman').
+huetamo@fiscaliamichoacan.gob.mx,area,Nombre de municipio/región ('huetamo').
+jiquilpan@fiscaliamichoacan.gob.mx,area,Nombre de municipio/región ('jiquilpan').
+morelia@fiscaliamichoacan.gob.mx,area,Nombre de municipio/región de la sede ('morelia').
+dir.asuntos.vai@fiscaliamichoacan.gob.mx,area,Abreviatura de cargo ('dir.asuntos') con sufijo ('vai').
+dcil.fedpn@fiscaliamichoacan.gob.mx,area,Acrónimo de dirección ('dcil') y subárea ('fedpn').
+dcil.asuntosesp@fiscaliamichoacan.gob.mx,area,Acrónimo ('dcil') con identificador funcional ('asuntosesp').
+dcil.fecse@fiscaliamichoacan.gob.mx,area,Acrónimo de dirección ('dcil') y subárea ('fecse').
+victimas.uecs@fiscaliamichoacan.gob.mx,area,mixto: correo funcional
+jmontes.victimas@fiscaliamichoacan.gob.mx,nominal,mixto: correo personal
+extorsion.uecs@fiscaliamichoacan.gob.mx,area,Palabra clave de delito/área ('extorsion') con sufijo ('uecs').
+feminicidios.uhd@fiscaliamichoacan.gob.mx,area,Palabra clave de delito/área ('feminicidios') con sufijo ('uhd').
+vehiculos.fai@fiscaliamichoacan.gob.mx,area,Palabra clave de materia ('vehiculos') con sufijo ('fai').
+dcil.fervt@fiscaliamichoacan.gob.mx,area,Acrónimo de dirección ('dcil') y fiscalía especializada ('fervt').
+pvillalobos.vdh@fiscaliamichoacan.gob.mx,nominal,Inicial + Apellido ('p' + 'villalobos') con sufijo de la vicefiscalía ('.vdh').
+lpadilla.vdh@fiscaliamichoacan.gob.mx,nominal,Inicial + Apellido ('l' + 'padilla') con sufijo de la vicefiscalía ('.vdh').
+justicia.cjim@fiscaliamichoacan.gob.mx,area,Palabra clave ('justicia') con sufijo del centro ('.cjim').
+sexuales.fvf@fiscaliamichoacan.gob.mx,area,Palabra clave de la materia ('sexuales') con sufijo operativo ('.fvf').
+familiar.fvf@fiscaliamichoacan.gob.mx,area,Palabra clave de la materia ('familiar') con sufijo operativo ('.fvf').
+adolecentes.fvf@fiscaliamichoacan.gob.mx,area,Palabra clave de materia ('adolecentes') con sufijo operativo ('.fvf').
+tortura@fiscaliamichoacan.gob.mx,area,Palabra clave de delito/materia ('tortura').
+eguerrero.mp@fiscaliamichoacan.gob.mx,nominal,Inicial + Apellido ('e' + 'guerrero') con sufijo de cargo ('.mp').
+dh.fdh@fiscaliamichoacan.gob.mx,area,Acrónimos de materia ('dh') y fiscalía especializada ('.fdh').
+trata@fiscaliamichoacan.gob.mx,area,Palabra clave de delito/materia ('trata').
+grupos.fdh@fiscaliamichoacan.gob.mx,area,Palabra clave operativa ('grupos') con sufijo de la fiscalía ('.fdh').
+dcil.fdh@fiscaliamichoacan.gob.mx,area,Acrónimo repetido de dirección ('dcil') y fiscalía ('.fdh').
+fsalgado.mp@fiscaliamichoacan.gob.mx,nominal,Inicial + Apellido ('f' + 'salgado') con sufijo de cargo ('.mp').
+maltrato.animal@fiscaliamichoacan.gob.mx,area,Palabras clave de delito/materia ('maltrato.animal').
+fcabrera.mp@fiscaliamichoacan.gob.mx,nominal,Inicial + Apellido ('f' + 'cabrera') con sufijo de cargo ('.mp').
+denuncias.cfg@fiscaliamichoacan.gob.mx,area,Palabra clave operativa ('denuncias') con sufijo de la contraloría ('.cfg').

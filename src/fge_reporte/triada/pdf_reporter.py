@@ -12,6 +12,7 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, Table, TableStyle, PageBreak
 
 from src.fge_reporte.common import pdf_theme as theme
+from src.fge_reporte.common.text import formatear_fecha_es
 
 
 def _grafico_embudo_grupos(resumen: dict) -> plt.Figure:
@@ -160,7 +161,7 @@ def generar_pdf(df, resumen, periodos, ruta_salida: Path, fecha_ref: datetime) -
     elementos.append(Paragraph("Evaluación de Avance y Adopción en la Triada Investigadora<br/>(AMP, PDI, SP)", s["subtitle"]))
     elementos.append(Spacer(1, 130))
     meta = f"""<b>Elaborado por:</b> Dirección de Tecnologías de Seguridad<br/>
-    <b>Fecha de emisión:</b> {fecha_ref.strftime('%d de %B de %Y')}<br/>
+    <b>Fecha de emisión:</b> {formatear_fecha_es(fecha_ref)}<br/>
     <b>Ámbito:</b> Personal operativo activo de la Triada Investigadora"""
     t_meta = Table([[Paragraph(meta, ParagraphStyle("MetaText", fontName="Helvetica", fontSize=9, leading=14, textColor=HexColor(theme.GRIS)))]], colWidths=[400])
     t_meta.setStyle(TableStyle([("LINELEFT", (0, 0), (0, -1), 2, HexColor(theme.AZUL_FGE)), ("LEFTPADDING", (0, 0), (-1, -1), 12)]))

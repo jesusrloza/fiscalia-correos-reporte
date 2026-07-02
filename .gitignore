@@ -16,6 +16,9 @@ inputs/*
 outputs/*
 !outputs/.gitkeep
 
+# Temporales
+tmp/
+
 # IDE / OS
 .idea/
 .vscode/

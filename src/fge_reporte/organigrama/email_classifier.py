@@ -4,7 +4,12 @@ import re
 import pandas as pd
 from unidecode import unidecode
 
-from config import PALABRAS_CLAVE_CORREO_AREA, SUFIJOS_ROL_NOMINAL
+from config import (
+    ACRONIMOS_INSTITUCIONALES_AREA,
+    LOCALES_GEOGRAFICOS_AREA,
+    PALABRAS_CLAVE_CORREO_AREA,
+    SUFIJOS_ROL_NOMINAL,
+)
 from src.fge_reporte.common.text import normalizar_token
 
 
@@ -59,7 +64,7 @@ def tokens_unidad_organigrama(df_unidades: pd.DataFrame) -> set[str]:
             norm = normalizar_token(str(val))
             if len(norm) >= 4:
                 tokens.add(norm)
-            for parte in re.split(r"[\s.]+", unidecode(str(val)).lower()):
+            for parte in re.split(r"[\s.()]+", unidecode(str(val)).lower()):
                 if len(parte) >= 4:
                     tokens.add(parte)
     return tokens
@@ -69,8 +74,83 @@ def _tiene_palabra_area(local: str) -> bool:
     return any(p in local for p in PALABRAS_CLAVE_CORREO_AREA)
 
 
-def _parece_nominal_patron(local: str) -> bool:
+def _coincide_token_organigrama(local: str, tokens_unidad: set[str]) -> bool:
+    norm = normalizar_token(local.replace(".", ""))
+    for tok in tokens_unidad:
+        if len(tok) < 4:
+            continue
+        if local == tok or norm == tok:
+            return True
+        if len(tok) >= 6 and (local.startswith(tok + ".") or local.endswith("." + tok)):
+            return True
+        for parte in local.split("."):
+            if parte == tok:
+                return True
+    return False
+
+
+def _prefijo_funcional_o_institucional(prefijo: str, tokens_unidad: set[str]) -> bool:
+    if not prefijo:
+        return False
+    if _tiene_palabra_area(prefijo):
+        return True
+    if _coincide_token_organigrama(prefijo, tokens_unidad):
+        return True
+    for segmento in prefijo.split("."):
+        if _tiene_palabra_area(segmento):
+            return True
+        if segmento in tokens_unidad:
+            return True
+    return False
+
+
+def _sufijo_institucional(local: str) -> str | None:
+    for suf in sorted(SUFIJOS_ROL_NOMINAL, key=len, reverse=True):
+        s = suf.lstrip(".")
+        if local.endswith("." + s) or local.endswith(s):
+            if local.endswith("." + s):
+                return "." + s
+            if local.endswith(s) and "." in local:
+                return s
+    return None
+
+
+def _parece_nombre_persona_simple(local: str) -> bool:
+    """Un solo segmento alfabético que parece inicial+apellido (ej. aquiroga, droe)."""
+    if "." in local:
+        return False
+    return bool(re.fullmatch(r"[a-z]{4,9}", local))
+
+
+def _es_acronimo_institucional(local: str) -> bool:
+    acronimos = {s.lstrip(".") for s in SUFIJOS_ROL_NOMINAL} | ACRONIMOS_INSTITUCIONALES_AREA
+    if local in acronimos:
+        return True
+    partes = local.split(".")
+    if partes and partes[0] in acronimos:
+        return True
+    if len(partes) >= 2 and all(p in acronimos for p in partes):
+        return True
+    return False
+
+
+def _parece_etiqueta_persona_con_funcion(local: str, indice_nominales: dict[str, str]) -> bool:
+    """Ej. jmontes.victimas: nombre personal + segmento funcional."""
+    partes = local.split(".")
+    if len(partes) != 2:
+        return False
+    nombre, etiqueta = partes
+    if _tiene_palabra_area(nombre) or nombre in ACRONIMOS_INSTITUCIONALES_AREA:
+        return False
+    if not (_parece_nombre_persona_simple(nombre) or nombre in indice_nominales):
+        return False
+    return _tiene_palabra_area(etiqueta) or etiqueta in ACRONIMOS_INSTITUCIONALES_AREA
+
+
+def _parece_nominal_patron(local: str, tokens_unidad: set[str] | None = None) -> bool:
     if _tiene_palabra_area(local):
+        return False
+    if tokens_unidad and _coincide_token_organigrama(local, tokens_unidad):
         return False
     partes = local.split(".")
     if len(partes) >= 2:
@@ -91,6 +171,9 @@ def clasificar_correo(
     if not local:
         return "dudoso", "baja", "sin_local_part"
 
+    if _parece_etiqueta_persona_con_funcion(local, indice_nominales):
+        return "nominal", "media", "persona_con_etiqueta_funcional"
+
     if _tiene_palabra_area(local):
         if len(local.split(".")) >= 2 or len(local) >= 10:
             return "area", "alta", "palabra_clave_institucional"
@@ -98,23 +181,39 @@ def clasificar_correo(
     if local in indice_nominales:
         return "nominal", "alta", "coincide_variante_gw"
 
-    if _parece_nominal_patron(local):
-        sufijo_rol = any(local.endswith(s.lstrip(".")) for s in SUFIJOS_ROL_NOMINAL)
-        if sufijo_rol:
+    if local in LOCALES_GEOGRAFICOS_AREA:
+        return "area", "alta", "correo_regional"
+
+    if _es_acronimo_institucional(local):
+        return "area", "alta", "acronimo_institucional"
+
+    if (local.startswith("sub.") or local.startswith("dir.")) and len(local.split(".")) >= 2:
+        return "area", "alta", "puesto_generico_institucional"
+
+    if _coincide_token_organigrama(local, tokens_unidad):
+        return "area", "media", "similitud_unidad_organigrama"
+
+    sufijo = _sufijo_institucional(local)
+    if sufijo:
+        prefijo = local[: -len(sufijo)].rstrip(".")
+        if _prefijo_funcional_o_institucional(prefijo, tokens_unidad):
+            return "area", "alta", "sufijo_institucional_prefijo_funcional"
+        if len(prefijo) <= 4 and prefijo.isalpha():
+            return "area", "media", "combinacion_acronimos_institucional"
+        if _parece_nombre_persona_simple(prefijo):
+            return "nominal", "media", "patron_nombre_con_sufijo_rol"
+
+    if _parece_nominal_patron(local, tokens_unidad):
+        if any(local.endswith(s.lstrip(".")) for s in SUFIJOS_ROL_NOMINAL):
             return "nominal", "media", "patron_nombre_con_sufijo_rol"
         if len(local.split(".")) >= 2:
             return "nominal", "media", "patron_nombre_apellido"
         return "nominal", "media", "patron_inicial_apellido"
 
-    norm = normalizar_token(local.replace(".", ""))
-    for tok in tokens_unidad:
-        if len(tok) >= 6 and (norm == tok or local == tok or local.startswith(tok + ".") or local.endswith("." + tok)):
-            return "area", "media", "similitud_unidad_organigrama"
-
     if _tiene_palabra_area(local):
         return "area", "media", "palabra_clave_institucional"
 
-    if len(local) >= 8 and "." not in local and not _parece_nominal_patron(local):
+    if len(local) >= 8 and "." not in local and not _parece_nominal_patron(local, tokens_unidad):
         return "area", "baja", "local_largo_sin_patron_nominal"
 
     if len(local) >= 10 and "." in local:

@@ -12,6 +12,7 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
 
 from src.fge_reporte.common import pdf_theme as theme
+from src.fge_reporte.common.text import formatear_fecha_es
 
 
 def _grafico_embudo_niveles(resumen: dict) -> plt.Figure:
@@ -59,17 +60,16 @@ def _grafico_brecha_area(cobertura: dict) -> plt.Figure:
     return fig
 
 
-def _grafico_ur_top(resumen: dict, top_n: int = 8) -> plt.Figure:
+def _grafico_ur_top(resumen: dict) -> plt.Figure:
     items = [(k.replace("UR::", ""), v) for k, v in resumen.items() if k.startswith("UR::")]
     items.sort(key=lambda x: x[1]["pct_correo"])
-    items = items[:top_n]
     if not items:
         fig, ax = plt.subplots(figsize=(6.5, 2.5))
         ax.text(0.5, 0.5, "Sin datos", ha="center")
         return fig
     labels = [i[0][:35] for i in items]
     pcts = [i[1]["pct_correo"] for i in items]
-    fig, ax = plt.subplots(figsize=(6.5, 3.0))
+    fig, ax = plt.subplots(figsize=(6.5, max(3.0, 0.35 * len(items))))
     ax.barh(labels, pcts, color=theme.AZUL_CLARO)
     ax.set_xlabel("Cobertura con correo de área (%)", fontsize=8)
     ax.set_title("Cobertura por Unidad Responsable (menor a mayor)", fontsize=10, fontweight="bold", color=theme.AZUL_FGE)
@@ -115,7 +115,7 @@ def generar_pdf(resumen, cobertura, periodos, ruta_salida: Path, fecha_ref: date
     elementos.append(Spacer(1, 15))
     elementos.append(Paragraph("Evaluación de cobertura, verificación y adopción<br/>de correos de área del organigrama FGE", s["subtitle"]))
     elementos.append(Spacer(1, 130))
-    meta = f"<b>Fecha de emisión:</b> {fecha_ref.strftime('%d de %B de %Y')}<br/><b>Ámbito:</b> Unidades del organigrama institucional"
+    meta = f"<b>Fecha de emisión:</b> {formatear_fecha_es(fecha_ref)}<br/><b>Ámbito:</b> Unidades del organigrama institucional"
     elementos.append(Table([[Paragraph(meta, ParagraphStyle("M", fontSize=9, textColor=HexColor(theme.GRIS)))]]))
     elementos.append(PageBreak())
 

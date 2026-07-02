@@ -36,7 +36,24 @@ PALABRAS_CLAVE_CORREO_AREA = [
     "capacitacion", "atencion", "bienes", "cibernetica", "control",
     "finanzas", "informes", "litigacion", "normativa", "recursos",
     "servicios", "unidad", "fondos", "amparos", "analisis",
+    # Términos funcionales validados en revisión manual
+    "delitos", "denuncias", "juridico", "policia", "promocion", "contencioso",
+    "patrimonio", "desarrollo", "innovacion", "tecnologias", "seguridad",
+    "tortura", "trata", "vehiculos", "familiar", "sexuales", "adolecentes",
+    "maltrato", "mandamientos", "evidencias", "extorsion", "feminicidios",
+    "grupos", "justicia", "medidas", "seguimiento", "profesional", "victimas",
+    "operaciones", "explosivos", "forense", "medicina", "asuntos", "subc",
 ]
+
+LOCALES_GEOGRAFICOS_AREA = [
+    "morelia", "huetamo", "jiquilpan", "coalcoman",
+]
+
+ACRONIMOS_INSTITUCIONALES_AREA = {
+    "dgtipe", "dti", "dcil", "cmasc", "cjim", "dh", "fdh", "fedpn", "fecse",
+    "fervt", "uecg", "vcie", "fai", "fvf", "fdpn", "uecs", "vai", "ev", "dev",
+    "asuntosesp", "fecse", "cfg",
+}
 
 SUFIJOS_ROL_NOMINAL = {".mp", ".sp", ".fa", ".pdi", ".ai", ".ic", ".dj", ".fd", ".ft", ".fvf", ".cfg", ".dga", ".dgtipe", ".drh"}
 
