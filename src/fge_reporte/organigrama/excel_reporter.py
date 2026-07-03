@@ -135,7 +135,7 @@ def generar_excel_analisis(resumen: dict, cobertura: dict, periodos, ruta_salida
 
 def generar_excel_brechas(df: pd.DataFrame, ruta_sin_area: Path, ruta_sin_acceso: Path):
     sin_area = df[~df["tiene_correo_area"] | df["solo_nominal"]][[
-        "unidad_responsable", "unidad_efectiva", "nivel", "correos_raw", "correos_nominal"
+        "unidad_responsable", "unidad_efectiva", "nivel", "correos_raw", "correos_nominal", "nombres_nominales"
     ]]
     wb1 = Workbook()
     ws1 = wb1.active
@@ -146,6 +146,7 @@ def generar_excel_brechas(df: pd.DataFrame, ruta_sin_area: Path, ruta_sin_acceso
         "nivel": "Nivel",
         "correos_raw": "Correos en consolidado",
         "correos_nominal": "Correos nominales detectados",
+        "nombres_nominales": "Nombres en Google Workspace",
     }), "C00000")
     wb1.save(ruta_sin_area)
 

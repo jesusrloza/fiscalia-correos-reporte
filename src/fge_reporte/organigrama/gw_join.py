@@ -34,16 +34,35 @@ def unir_con_gw(df_correos_clas: pd.DataFrame, df_gw: pd.DataFrame, fecha_ref) -
     return df
 
 
+def _nombre_gw(row) -> str | None:
+    first = row.get("first_name_gw")
+    last = row.get("last_name_gw")
+    if pd.isna(first):
+        first = ""
+    if pd.isna(last):
+        last = ""
+    nombre = f"{str(first).strip()} {str(last).strip()}".strip()
+    return nombre or None
+
+
 def consolidar_unidades(df_correos_gw: pd.DataFrame, df_por_unidad: pd.DataFrame) -> pd.DataFrame:
     df = df_por_unidad.copy()
     area_rows = df_correos_gw[df_correos_gw["clasificacion"] == "area"]
+    nominal_rows_all = df_correos_gw[df_correos_gw["clasificacion"] == "nominal"]
 
     metricas = []
     for _, row in df.iterrows():
         rid = row["id_renglon"]
         correos_area = area_rows[area_rows["id_renglon"] == rid]
+        nominal_rows = nominal_rows_all[nominal_rows_all["id_renglon"] == rid]
         en_gw = bool(correos_area["en_gw"].any()) if not correos_area.empty else False
         ha_accedido = bool(correos_area["ha_accedido"].any()) if not correos_area.empty and "ha_accedido" in correos_area.columns else False
+
+        nombres = []
+        for _, nrow in nominal_rows.iterrows():
+            nombre = _nombre_gw(nrow)
+            if nombre:
+                nombres.append(nombre)
 
         correo_ref = None
         fecha_acceso = None
@@ -68,6 +87,7 @@ def consolidar_unidades(df_correos_gw: pd.DataFrame, df_por_unidad: pd.DataFrame
             "ha_accedido": ha_accedido,
             "fecha_ultimo_acceso": fecha_acceso,
             "periodo_acceso": periodo,
+            "nombres_nominales": "; ".join(nombres),
         })
 
     return pd.concat([df.reset_index(drop=True), pd.DataFrame(metricas)], axis=1)
