@@ -6,6 +6,7 @@ from unidecode import unidecode
 
 from config import (
     ACRONIMOS_INSTITUCIONALES_AREA,
+    EXCEPCIONES_CORREO_AREA,
     LOCALES_GEOGRAFICOS_AREA,
     PALABRAS_CLAVE_CORREO_AREA,
     SUFIJOS_ROL_NOMINAL,
@@ -116,7 +117,7 @@ def _sufijo_institucional(local: str) -> str | None:
 
 
 def _parece_nombre_persona_simple(local: str) -> bool:
-    """Un solo segmento alfabético que parece inicial+apellido (ej. aquiroga, droe)."""
+    """Un solo segmento alfabético que parece inicial+apellido (ej. aquiroga, cbarrera)."""
     if "." in local:
         return False
     return bool(re.fullmatch(r"[a-z]{4,9}", local))
@@ -170,6 +171,9 @@ def clasificar_correo(
     """Retorna (clasificacion, confianza, regla)."""
     if not local:
         return "dudoso", "baja", "sin_local_part"
+
+    if local in EXCEPCIONES_CORREO_AREA:
+        return "area", "alta", "excepcion_manual_validada"
 
     if _parece_etiqueta_persona_con_funcion(local, indice_nominales):
         return "nominal", "media", "persona_con_etiqueta_funcional"

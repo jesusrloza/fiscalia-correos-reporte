@@ -38,6 +38,12 @@ class TestClasificacionRevisionManual(unittest.TestCase):
         cls.tokens = tokens_unidad_organigrama(df_org)
         cls.fixture = pd.read_csv(FIXTURE)
 
+    def test_excepcion_droe_es_area(self):
+        clasificacion, confianza, regla = clasificar_correo("droe", self.indice, self.tokens)
+        self.assertEqual(clasificacion, "area")
+        self.assertEqual(regla, "excepcion_manual_validada")
+        self.assertEqual(confianza, "alta")
+
     def test_sin_regresiones_en_nominales_confirmados(self):
         nominales = self.fixture[self.fixture["esperado"] == "nominal"]
         for _, row in nominales.iterrows():

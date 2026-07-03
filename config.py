@@ -55,6 +55,12 @@ ACRONIMOS_INSTITUCIONALES_AREA = {
     "asuntosesp", "fecse", "cfg",
 }
 
+# Correos de área validados manualmente que el clasificador no puede inferir
+# (p. ej. acrónimos ambiguos con patrón nominal). Clave: local-part sin dominio.
+EXCEPCIONES_CORREO_AREA = {
+    "droe": "Dirección de Reacción de Operaciones Estratégicas",
+}
+
 SUFIJOS_ROL_NOMINAL = {".mp", ".sp", ".fa", ".pdi", ".ai", ".ic", ".dj", ".fd", ".ft", ".fvf", ".cfg", ".dga", ".dgtipe", ".drh"}
 
 # ── Identificación de la Triada ────────────────────────
