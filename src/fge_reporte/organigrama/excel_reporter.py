@@ -1,9 +1,10 @@
 """Reportes Excel del organigrama."""
 import pandas as pd
+from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
-from pathlib import Path
+from src.fge_reporte.organigrama.hierarchy import etiqueta_ambito_nivel
 
 _COLOR_AZUL_FGE = "1F4E79"
 _COLOR_AZUL_CLARO = "2E75B6"
@@ -69,7 +70,9 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
     export["En Google"] = export["en_gw"].map({True: "Sí", False: "No"})
     export["Ha Accedido"] = export["ha_accedido"].map({True: "Sí", False: "No"})
     cols = [
-        "unidad_responsable", "unidad_ejecutora", "unidad_informante", "unidad_efectiva", "nivel",
+        "unidad_responsable", "unidad_ejecutora", "unidad_informante", "unidad_final",
+        "nivel_renglon", "nombre", "apellido_paterno", "apellido_materno",
+        "unidad_efectiva", "nivel",
         "correos_raw", "correos_area", "correos_nominal", "Tiene Correo de Área",
         "correo_area_referencia", "En Google", "Ha Accedido", "periodo_acceso",
     ]
@@ -81,6 +84,11 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
         "unidad_responsable": "Unidad Responsable",
         "unidad_ejecutora": "Unidad Ejecutora",
         "unidad_informante": "Unidad Informante",
+        "unidad_final": "Unidad Final",
+        "nivel_renglon": "Nivel Renglón",
+        "nombre": "Nombre(s)",
+        "apellido_paterno": "Ap. Paterno",
+        "apellido_materno": "Ap. Materno",
         "unidad_efectiva": "Unidad Efectiva",
         "nivel": "Nivel",
         "correos_raw": "Correos Consolidado",
@@ -94,15 +102,16 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
     return ruta_salida
 
 
-def generar_excel_analisis(resumen: dict, cobertura: dict, periodos, ruta_salida: Path, fecha_ref) -> Path:
+def generar_excel_analisis(resumen: dict, cobertura: dict, periodos, ruta_salida: Path, fecha_ref, nivel_config: str = "UI") -> Path:
     wb = Workbook()
     ws = wb.active
     ws.title = "Resumen"
     ws["A1"] = "Diagnóstico de Correos por Estructura Orgánica"
     ws["A1"].font = Font(name="Arial", size=15, bold=True, color=_COLOR_AZUL_FGE)
     ws["A2"] = f"Fecha: {fecha_ref.strftime('%d/%m/%Y %H:%M')}"
+    ws["A3"] = f"Ámbito: {etiqueta_ambito_nivel(nivel_config)}"
     ws["A4"] = "Indicadores de cobertura con correo de área"
-    ws["A5"], ws["B5"] = "Total unidades", cobertura["total_unidades"]
+    ws["A5"], ws["B5"] = "Total unidades (universo)", cobertura["total_unidades"]
     ws["A6"], ws["B6"] = "Con correo de área", cobertura["con_correo_area"]
     ws["A7"], ws["B7"] = "Cobertura %", cobertura["pct_correo_area"] / 100
     ws["B7"].number_format = "0.0%"
@@ -116,7 +125,10 @@ def generar_excel_analisis(resumen: dict, cobertura: dict, periodos, ruta_salida
         ws.cell(row=12, column=i).fill = _FILL_HEADER
 
     row = 13
-    for key, label in [("General", "Total General"), ("UR", "Unidad Responsable"), ("UE", "Unidad Ejecutora"), ("UI", "Unidad Informante")]:
+    for key, label in [
+        ("General", "Total General"), ("UR", "Unidad Responsable"),
+        ("UE", "Unidad Ejecutora"), ("UI", "Unidad Informante"), ("UF", "Unidad Final"),
+    ]:
         if key not in resumen:
             continue
         m = resumen[key]

@@ -17,27 +17,48 @@ python src/report_organigrama.py
 | `--solo-carga` | Cargar consolidado y validar jerarquía |
 | `--solo-clasificacion` | Clasificar correos (área vs. nominal) |
 | `--sin-pdf` | Generar solo archivos Excel |
+| `--nivel UI` | Nivel de unidad efectiva: `UR`, `UE`, `UI` (default) o `UF` |
 
 ## Insumo principal
 
-`FGE_Correos_Consolidado_v3.xlsx` – columnas:
+`inputs/generated/FGE_Correos_Organigrama_Consolidado_v4.xlsx` – columnas:
 
-- Unidad Responsable
-- Unidad Ejecutora
-- Unidad Informante
+- Unidad Responsable, Ejecutora, Informante, Final
+- Nombre(s), Ap. Paterno, Ap. Materno
+- Nivel Renglón (profundidad del renglón en estructura: UR, UE, UI o UF)
 - Correos Verificados en Google
 
 Los encabezados reales inician en la **fila 5** del Excel (`ORGANIGRAMA_HEADER_ROW = 4` en `config.py`).
 
+Para generar el consolidado v4, ver [consolidado-organigrama.md](consolidado-organigrama.md).
+
 ### Reglas jerárquicas
 
-Por cada renglón se toma la **unidad de menor nivel** disponible:
+El nivel de análisis es configurable (`ORGANIGRAMA_NIVEL` en `config.py` o `--nivel` en CLI). Por defecto: **Unidad Informante (UI)**.
 
-1. Unidad Informante (si existe y no es numérica)
-2. Unidad Ejecutora (si existe y no es numérica)
-3. Unidad Responsable
+| Nivel | Unidad efectiva | Fallback si vacío/contador |
+|-------|-----------------|---------------------------|
+| `UF` | Unidad Final | UI → UE → UR |
+| `UI` | Unidad Informante | UE → UR |
+| `UE` | Unidad Ejecutora | UR |
+| `UR` | Unidad Responsable | — |
 
-Los valores numéricos en Unidad Ejecutora (ej. `5`) son **contadores** de subáreas y se ignoran; el renglón se reporta al nivel de la columna anterior.
+Los valores numéricos en columnas de unidad (ej. `5`) son **contadores** de subáreas y se ignoran.
+
+### Universo del reporte vs. filas del consolidado
+
+El consolidado v4 tiene **una fila por renglón de estructura** (p. ej. 240). El KPI **UNIVERSO** del PDF y las métricas de cobertura usan solo los renglones dentro del ámbito del nivel configurado:
+
+| Nivel configurado | Renglones incluidos en universo |
+|-------------------|--------------------------------|
+| `UR` | Solo renglones de profundidad UR |
+| `UE` | Renglones UR + UE |
+| `UI` | Renglones UR + UE + UI (excluye UF) |
+| `UF` | Todos los renglones |
+
+La columna `Nivel Renglón` del consolidado indica la profundidad de cada fila. Con `--nivel UI` (default), el universo excluye las ~70 filas UF; el detalle completo sigue en `cruce_organigrama.xlsx`.
+
+Regenerar el consolidado tras actualizar la estructura para que `Nivel Renglón` esté presente.
 
 ## Salidas (`outputs/organigrama/`)
 
@@ -47,8 +68,8 @@ Los valores numéricos en Unidad Ejecutora (ej. `5`) son **contadores** de subá
 | `correos_clasificados.xlsx` | Clasificación por unidad y por correo |
 | `cruce_organigrama.xlsx` | Detalle operativo con flags de embudo |
 | `reporte_analisis_organigrama.xlsx` | Tablas ejecutivas |
-| `sin_correo_area.xlsx` | Unidades sin correo de área o solo nominales |
-| `correo_area_sin_acceso.xlsx` | Correos de área en Google sin login |
+| `correo_area_sin_acceso.xlsx` | Correos de área en Google sin login (universo activo) |
+| `sin_correo_area.xlsx` | Unidades sin correo de área en el universo activo |
 | `_debug/unidades_efectivas.csv` | Snapshot de carga para validación |
 
 ## Embudo de análisis

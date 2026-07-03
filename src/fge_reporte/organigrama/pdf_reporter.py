@@ -13,6 +13,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 
 from src.fge_reporte.common import pdf_theme as theme
 from src.fge_reporte.common.text import formatear_fecha_es
+from src.fge_reporte.organigrama.hierarchy import etiqueta_ambito_nivel
 
 
 def _grafico_embudo_niveles(resumen: dict) -> plt.Figure:
@@ -100,7 +101,7 @@ def _grafico_frecuencia(resumen: dict, periodos) -> plt.Figure:
     return fig
 
 
-def generar_pdf(resumen, cobertura, periodos, ruta_salida: Path, fecha_ref: datetime) -> Path:
+def generar_pdf(resumen, cobertura, periodos, ruta_salida: Path, fecha_ref: datetime, nivel_config: str = "UI") -> Path:
     doc = SimpleDocTemplate(str(ruta_salida), pagesize=letter, topMargin=72, bottomMargin=72,
                             leftMargin=54, rightMargin=54)
     s = theme.crear_estilos_pdf(getSampleStyleSheet())
@@ -115,7 +116,10 @@ def generar_pdf(resumen, cobertura, periodos, ruta_salida: Path, fecha_ref: date
     elementos.append(Spacer(1, 15))
     elementos.append(Paragraph("Evaluación de cobertura, verificación y adopción<br/>de correos de área del organigrama FGE", s["subtitle"]))
     elementos.append(Spacer(1, 130))
-    meta = f"<b>Fecha de emisión:</b> {formatear_fecha_es(fecha_ref)}<br/><b>Ámbito:</b> Unidades del organigrama institucional"
+    meta = (
+        f"<b>Fecha de emisión:</b> {formatear_fecha_es(fecha_ref)}<br/>"
+        f"<b>Ámbito:</b> {etiqueta_ambito_nivel(nivel_config)}"
+    )
     elementos.append(Table([[Paragraph(meta, ParagraphStyle("M", fontSize=9, textColor=HexColor(theme.GRIS)))]]))
     elementos.append(PageBreak())
 
@@ -140,7 +144,10 @@ def generar_pdf(resumen, cobertura, periodos, ruta_salida: Path, fecha_ref: date
         Paragraph("Cobertura", s["tabla_header"]),
         Paragraph("Con acceso", s["tabla_header"]),
     ]]
-    for key, name in [("UR", "Unidad Responsable"), ("UE", "Unidad Ejecutora"), ("UI", "Unidad Informante"), ("General", "Total")]:
+    for key, name in [
+        ("UR", "Unidad Responsable"), ("UE", "Unidad Ejecutora"),
+        ("UI", "Unidad Informante"), ("UF", "Unidad Final"), ("General", "Total"),
+    ]:
         if key not in resumen:
             continue
         rm = resumen[key]

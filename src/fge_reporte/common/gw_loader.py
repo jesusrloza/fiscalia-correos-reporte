@@ -2,16 +2,26 @@
 import pandas as pd
 from pathlib import Path
 
+from config import INPUTS_GENERATED_DIR
 from src.fge_reporte.common.text import normalizar_nombre
+
+
+def _es_archivo_raw(f: Path) -> bool:
+    """Excluye artefactos generados y temporales de Excel."""
+    if not f.is_file() or f.name.startswith("~$"):
+        return False
+    if f.suffix.lower() not in (".xlsx", ".xls", ".csv"):
+        return False
+    try:
+        f.relative_to(INPUTS_GENERATED_DIR)
+        return False
+    except ValueError:
+        return True
 
 
 def detectar_archivos_gw_rrhh(inputs_dir: Path) -> tuple[Path, Path]:
     """Detecta RRHH y User Download, excluyendo el consolidado de organigrama."""
-    archivos = [
-        f for f in inputs_dir.glob("*")
-        if f.is_file() and not f.name.startswith("~$")
-        and f.suffix.lower() in (".xlsx", ".xls", ".csv")
-    ]
+    archivos = [f for f in inputs_dir.glob("*") if _es_archivo_raw(f)]
 
     organigrama_keys = ("consolidado", "correos_consolidado", "fge_correos", "organigrama")
     gw_keys = ("user_download", "workspace", "google", "gw_")
@@ -75,21 +85,18 @@ def detectar_archivos_gw_rrhh(inputs_dir: Path) -> tuple[Path, Path]:
     return rrhh_path, gw_path
 
 
-def detectar_archivo_organigrama(inputs_dir: Path, archivo: str | None) -> Path:
-    if archivo:
-        ruta = inputs_dir / archivo
-        if not ruta.exists():
-            raise FileNotFoundError(f"No se encontró organigrama: {ruta}")
-        return ruta
-
+def _buscar_consolidado_organigrama(directorio: Path) -> Path | None:
     keys = ("consolidado", "correos_consolidado", "fge_correos", "organigrama")
-    for f in sorted(inputs_dir.glob("*.xlsx")):
+    if not directorio.is_dir():
+        return None
+
+    for f in sorted(directorio.glob("*.xlsx")):
         if f.name.startswith("~$"):
             continue
         if any(k in f.name.lower() for k in keys):
             return f
 
-    for f in sorted(inputs_dir.glob("*.xlsx")):
+    for f in sorted(directorio.glob("*.xlsx")):
         if f.name.startswith("~$") or "user_download" in f.name.lower():
             continue
         try:
@@ -99,15 +106,62 @@ def detectar_archivo_organigrama(inputs_dir: Path, archivo: str | None) -> Path:
                 return f
         except Exception:
             pass
+    return None
 
-    raise FileNotFoundError(f"No se pudo identificar consolidado de organigrama en {inputs_dir}")
+
+def detectar_archivo_organigrama(
+    inputs_dir: Path,
+    archivo: str | None,
+    generated_dir: Path | None = None,
+) -> Path:
+    generated_dir = generated_dir or INPUTS_GENERATED_DIR
+
+    if archivo:
+        for base in (generated_dir, inputs_dir):
+            ruta = base / archivo
+            if ruta.exists():
+                return ruta
+        ruta = inputs_dir / archivo
+        raise FileNotFoundError(f"No se encontró organigrama: {ruta}")
+
+    for directorio in (generated_dir, inputs_dir):
+        encontrado = _buscar_consolidado_organigrama(directorio)
+        if encontrado:
+            return encontrado
+
+    raise FileNotFoundError(
+        f"No se pudo identificar consolidado de organigrama en {generated_dir} ni {inputs_dir}"
+    )
+
+
+def detectar_archivo_estructura(inputs_dir: Path, archivo: str | None) -> Path:
+    if archivo:
+        ruta = inputs_dir / archivo
+        if not ruta.exists():
+            raise FileNotFoundError(f"No se encontró estructura: {ruta}")
+        return ruta
+
+    keys = ("estructura", "dgtipe", "seguridad-correo")
+    candidatos = [f for f in inputs_dir.glob("*.xlsx") if _es_archivo_raw(f)]
+    for f in sorted(candidatos, key=lambda p: p.stat().st_mtime, reverse=True):
+        if any(k in f.name.lower() for k in keys):
+            return f
+
+    raise FileNotFoundError(f"No se pudo identificar Excel de estructura en {inputs_dir}")
+
+
+def detectar_user_download(inputs_dir: Path, archivo: str | None) -> Path:
+    if archivo:
+        ruta = inputs_dir / archivo
+        if not ruta.exists():
+            raise FileNotFoundError(f"No se encontró User Download: {ruta}")
+        return ruta
+    _, ruta = detectar_archivos_gw_rrhh(inputs_dir)
+    return ruta
 
 
 def cargar_user_download(inputs_dir: Path, archivo: str | None) -> pd.DataFrame:
-    if archivo:
-        ruta = inputs_dir / archivo
-    else:
-        _, ruta = detectar_archivos_gw_rrhh(inputs_dir)
+    ruta = detectar_user_download(inputs_dir, archivo)
     print(f"  -> User Download: {ruta.name}")
 
     if ruta.suffix.lower() == ".csv":

@@ -58,7 +58,7 @@ def construir_indice_nominales_gw(df_gw: pd.DataFrame) -> dict[str, str]:
 
 def tokens_unidad_organigrama(df_unidades: pd.DataFrame) -> set[str]:
     tokens = set()
-    for col in ("unidad_efectiva", "unidad_responsable", "unidad_ejecutora", "unidad_informante"):
+    for col in ("unidad_efectiva", "unidad_responsable", "unidad_ejecutora", "unidad_informante", "unidad_final"):
         if col not in df_unidades.columns:
             continue
         for val in df_unidades[col].dropna().unique():
@@ -163,12 +163,20 @@ def _parece_nominal_patron(local: str, tokens_unidad: set[str] | None = None) ->
     return False
 
 
+def _normalizar_local_part(valor) -> str:
+    if valor is None or (isinstance(valor, float) and pd.isna(valor)):
+        return ""
+    texto = str(valor).strip()
+    return "" if texto.lower() == "nan" else texto
+
+
 def clasificar_correo(
     local: str,
     indice_nominales: dict[str, str],
     tokens_unidad: set[str],
 ) -> tuple[str, str, str]:
     """Retorna (clasificacion, confianza, regla)."""
+    local = _normalizar_local_part(local)
     if not local:
         return "dudoso", "baja", "sin_local_part"
 
@@ -237,7 +245,7 @@ def clasificar_correos(
     df = df_correos.copy()
     clasificaciones, confianzas, reglas = [], [], []
     for _, row in df.iterrows():
-        local = row.get("local_part") or ""
+        local = _normalizar_local_part(row.get("local_part"))
         c, conf, regla = clasificar_correo(local, indice, tokens)
         clasificaciones.append(c)
         confianzas.append(conf)
@@ -262,6 +270,7 @@ def agregar_por_unidad(df_correos_clas: pd.DataFrame) -> pd.DataFrame:
             "unidad_informante": base["unidad_informante"],
             "unidad_efectiva": base["unidad_efectiva"],
             "nivel": base["nivel"],
+            "nivel_renglon": base.get("nivel_renglon"),
             "correos_raw": base["correos_raw"],
             "correos_area": "; ".join(area),
             "correos_nominal": "; ".join(nominal),

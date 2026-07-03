@@ -5,14 +5,19 @@ from datetime import datetime
 # ── Rutas ──────────────────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent
 INPUTS_DIR = BASE_DIR / "inputs"
+INPUTS_GENERATED_DIR = INPUTS_DIR / "generated"
 OUTPUTS_DIR = BASE_DIR / "outputs"
 OUTPUTS_TRIADA_DIR = OUTPUTS_DIR / "triada"
 OUTPUTS_ORGANIGRAMA_DIR = OUTPUTS_DIR / "organigrama"
+OUTPUTS_ORGANIGRAMA_ERRORES_DIR = OUTPUTS_ORGANIGRAMA_DIR / "errores"
 
 # Nombres de archivos de entrada (None = auto-detectar)
 RRHH_FILE = None
 USER_DOWNLOAD_FILE = None
 ORGANIGRAMA_FILE = None
+ESTRUCTURA_FILE = None
+ESTRUCTURA_JSON_FILE = "estructura_fge.json"
+NOMBRE_CONSOLIDADO_ORGANIGRAMA = "FGE_Correos_Organigrama_Consolidado_v4.xlsx"
 
 # ── Filtros RRHH ───────────────────────────────────────
 SOLO_ACTIVOS = True
@@ -22,6 +27,8 @@ RRHH_HEADER_ROW = 6
 
 # ── Organigrama ────────────────────────────────────────
 ORGANIGRAMA_HEADER_ROW = 4
+ORGANIGRAMA_NIVEL = "UI"  # UR | UE | UI | UF
+NIVELES_ORGANIGRAMA = ("UR", "UE", "UI", "UF")
 DOMINIOS_INSTITUCIONALES = [
     "fiscaliamichoacan.gob.mx",
     "comsoc.fiscaliamichoacan.gob.mx",

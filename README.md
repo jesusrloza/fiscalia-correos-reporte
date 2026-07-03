@@ -26,13 +26,27 @@ pip install -e .
 
 ## Archivos de entrada (`inputs/`)
 
+### Raw (sobrescribir con datos actualizados)
+
+| Archivo | Uso |
+|---------|-----|
+| `User_Download_*.xlsx` | Google Admin — triada y organigrama |
+| `UsuariosActivos RH.xlsx` | RRHH — triada |
+| `FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx` | Estructura FGE — generación de consolidado |
+
+### Generados (`inputs/generated/`)
+
+| Archivo | Uso |
+|---------|-----|
+| `estructura_fge.json` | Estructura extraída (intermedio) |
+| `FGE_Correos_Organigrama_Consolidado_v4.xlsx` | Consolidado organigrama — reporte organigrama |
+
 | Reporte | Archivos |
 |---------|----------|
-| Triada | `rrhh.xlsx` + User Download (CSV o Excel) |
-| Organigrama | `FGE_Correos_Consolidado_v3.xlsx` + User Download |
-| Ambos | User Download de Google Admin |
+| Triada | `UsuariosActivos RH.xlsx` + User Download |
+| Organigrama | Consolidado v4 (en `generated/`) + User Download |
 
-Los nombres pueden configurarse en `config.py` (`RRHH_FILE`, `USER_DOWNLOAD_FILE`, `ORGANIGRAMA_FILE`).
+Los nombres pueden configurarse en `config.py` (`RRHH_FILE`, `USER_DOWNLOAD_FILE`, `ORGANIGRAMA_FILE`, `ESTRUCTURA_FILE`).
 
 ---
 
@@ -45,10 +59,14 @@ python src/report_triada.py
 # Reporte organigrama (estructura y correos de área)
 python src/report_organigrama.py
 
+# Generar consolidado organigrama v4 (estructura + Google Admin)
+python src/generar_consolidado_organigrama.py
+
 # Modos parciales organigrama
 python src/report_organigrama.py --solo-carga
 python src/report_organigrama.py --solo-clasificacion
 python src/report_organigrama.py --sin-pdf
+python src/report_organigrama.py --nivel UF
 
 # Limpiar salidas
 python src/clean_output.py
@@ -57,7 +75,7 @@ python src/clean_output.py
 python src/generar_datos_ejemplo.py
 ```
 
-También vía entry points: `fiscalia-reporte-triada`, `fiscalia-reporte-organigrama`, `fiscalia-clean-output`.
+También vía entry points: `fiscalia-reporte-triada`, `fiscalia-reporte-organigrama`, `fiscalia-generar-consolidado-organigrama`, `fiscalia-clean-output`.
 
 ---
 
@@ -89,14 +107,16 @@ También vía entry points: `fiscalia-reporte-triada`, `fiscalia-reporte-organig
 
 ```
 src/
-├── report_triada.py          # Ejecutar: reporte triada
-├── report_organigrama.py     # Ejecutar: reporte organigrama
+├── report_triada.py                  # Ejecutar: reporte triada
+├── report_organigrama.py             # Ejecutar: reporte organigrama
+├── generar_consolidado_organigrama.py # Ejecutar: consolidado v4
 ├── clean_output.py
 ├── generar_datos_ejemplo.py
-└── fge_reporte/              # Módulos internos
-    ├── common/               # GW, embudo, tema PDF
+└── fge_reporte/                      # Módulos internos
+    ├── common/                       # GW, embudo, tema PDF
     ├── triada/
     └── organigrama/
+        └── consolidado/              # Generación consolidado v4
 ```
 
 Ver [`docs/estructura-proyecto.md`](docs/estructura-proyecto.md).
@@ -111,6 +131,7 @@ Parámetros principales:
 - `PATRONES_TRIADA`, `EXCLUSIONES_PUESTO` – filtro de personal
 - `PALABRAS_CLAVE_CORREO_AREA` – clasificación de correos de área
 - `ORGANIGRAMA_HEADER_ROW` – fila de encabezados del consolidado
+- `ORGANIGRAMA_NIVEL` – nivel de unidad efectiva (`UR`, `UE`, `UI`, `UF`)
 
 ---
 

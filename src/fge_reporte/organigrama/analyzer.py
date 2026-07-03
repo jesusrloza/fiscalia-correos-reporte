@@ -15,8 +15,9 @@ def preparar_unidades_para_embudo(df_unidades: pd.DataFrame, fecha_ref, periodos
 
 def generar_resumen_organigrama(df: pd.DataFrame, periodos: list[tuple]) -> dict:
     resumen = {"General": calcular_metricas_embudo(df, periodos)}
-    for nivel in ("UR", "UE", "UI"):
-        sub = df[df["nivel"] == nivel]
+    col_nivel = "nivel_renglon" if "nivel_renglon" in df.columns else "nivel"
+    for nivel in ("UR", "UE", "UI", "UF"):
+        sub = df[df[col_nivel] == nivel]
         if len(sub):
             resumen[nivel] = calcular_metricas_embudo(sub, periodos)
 

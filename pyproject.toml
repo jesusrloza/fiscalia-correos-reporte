@@ -25,6 +25,8 @@ dependencies = [
 fiscalia-reporte = "src.report_triada:main"
 fiscalia-reporte-triada = "src.report_triada:main"
 fiscalia-reporte-organigrama = "src.report_organigrama:main"
+fiscalia-generar-consolidado-organigrama = "src.generar_consolidado_organigrama:main"
+fiscalia-reporte-errores-estructura = "src.reporte_errores_estructura:main"
 fiscalia-clean-output = "src.clean_output:main"
 
 [tool.setuptools.packages.find]
