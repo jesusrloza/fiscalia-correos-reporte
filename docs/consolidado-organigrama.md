@@ -60,7 +60,6 @@ Al generar, el script reporta:
 - Filas con/sin correo verificado en Google
 - Correos únicos verificados vs. propuestas sin match en GW
 - Correos recuperados por normalización de dominio
-- Presencia de *Unidad de Extinción de Dominio*
 - Ruta del archivo generado
 
 ## Ciclo operativo

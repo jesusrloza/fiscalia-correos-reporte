@@ -120,18 +120,12 @@ def validar_filas(
 ) -> dict:
     con_correo = sum(1 for f in filas if f.get("Correos Verificados en Google"))
     sin_correo = len(filas) - con_correo
-    tiene_extincion = any(
-        "dominio" in str(f.get("Unidad Informante", "")).lower()
-        or "dominio" in str(f.get("Unidad Final", "")).lower()
-        for f in filas
-    )
     stats = {
         "total": len(filas),
         "esperado": total_esperado,
         "completo": len(filas) == total_esperado,
         "con_correo": con_correo,
         "sin_correo": sin_correo,
-        "tiene_extincion_dominio": tiene_extincion,
     }
     if stats_correos:
         stats.update(stats_correos)
@@ -150,7 +144,6 @@ def imprimir_resumen(stats: dict, ruta_salida: Path) -> None:
         print(f"  Correos únicos verificados  : {stats['correos_verificados_unicos']}")
         print(f"  Propuestas sin match en GW  : {stats['correos_propuesta_unicos']}")
         print(f"  Recuperados (norm. dominio) : {stats['correos_recuperados_normalizacion']}")
-    print(f"  Extinción de Dominio        : {'sí' if stats['tiene_extincion_dominio'] else 'NO'}")
     print(f"  Completitud                 : {'OK' if stats['completo'] else 'REVISAR'}")
     print(f"  Archivo generado            : {ruta_salida}")
     print("=" * 64 + "\n")

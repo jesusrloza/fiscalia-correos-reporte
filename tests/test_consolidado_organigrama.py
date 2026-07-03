@@ -174,7 +174,6 @@ class TestGeneradorV4SinFiltro(unittest.TestCase):
     def test_validacion_completa(self):
         stats = validar_filas(self.filas, total_esperado=TOTAL_REGISTROS_ESPERADO)
         self.assertTrue(stats["completo"])
-        self.assertTrue(stats["tiene_extincion_dominio"])
 
 
 class TestHierarchyNivel(unittest.TestCase):
