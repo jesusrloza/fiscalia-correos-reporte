@@ -74,10 +74,26 @@ def extraer_correos(texto) -> list[str]:
 
 
 def _es_fila_resumen(fila: dict) -> bool:
-    """Filas agregadas del Excel (totales de unidades), no unidades reales."""
-    id_ur = str(fila.get("id_unidad_responsable") or "")
-    ue = str(fila.get("unidad_ejecutora") or "")
-    return id_ur.strip().upper() == "12 UNIDADES" or ue.strip().upper() == "59 UNIDADES"
+    """Filas agregadas del Excel (totales de unidades), no unidades reales.
+
+    Se detecta por texto de totales, no por el número (12, 59, etc.), para que
+    siga funcionando si cambia la cantidad de UR/UE.
+    """
+    textos = " ".join(
+        str(fila.get(k) or "")
+        for k in (
+            "id_unidad_responsable",
+            "unidad_responsable",
+            "id_unidad_ejecutora",
+            "unidad_ejecutora",
+            "unidad_informante",
+            "unidad_final",
+        )
+    ).upper()
+    if "UNIDADES RESPONSABLES" in textos or "UNIDADES EJECUTORAS" in textos:
+        return True
+    # Formato corto histórico: "12 UNIDADES" en id o nombre
+    return bool(re.search(r"\b\d+\s+UNIDADES\b", textos))
 
 
 def _valor_unidad(valor) -> bool:

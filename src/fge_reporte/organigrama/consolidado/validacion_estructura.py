@@ -201,8 +201,8 @@ def _auditar_duplicado_columnas(fila_excel: int, correo, alias, contexto: dict) 
     ]
 
 
-def _leer_contexto_fila(ws, fila: int, estado: dict) -> tuple[dict, dict]:
-    """Lee celdas de una fila y devuelve (contexto, fila_dict para resumen)."""
+def _leer_contexto_fila(ws, fila: int, estado: dict) -> tuple[dict, dict, bool]:
+    """Lee celdas de una fila y devuelve (contexto, fila_dict, es_resumen)."""
 
     def celda(clave):
         return limpiar(ws.cell(row=fila, column=COLS[clave]).value)
@@ -211,6 +211,21 @@ def _leer_contexto_fila(ws, fila: int, estado: dict) -> tuple[dict, dict]:
     nuevo_ue = celda("unidad_ejecutora")
     nuevo_ui = celda("unidad_informante")
     nuevo_uf = celda("unidad_final")
+    id_ur = celda("id_ur")
+    id_ue = celda("id_ue")
+
+    # Evaluar totales con valores de la fila (sin forward-fill) para no contaminar estado.
+    fila_cruda = {
+        "id_unidad_responsable": id_ur,
+        "unidad_responsable": nuevo_ur,
+        "id_unidad_ejecutora": id_ue,
+        "unidad_ejecutora": nuevo_ue,
+        "unidad_informante": nuevo_ui,
+        "unidad_final": nuevo_uf,
+    }
+    if _es_fila_resumen(fila_cruda):
+        fila_cruda["fila_excel"] = fila
+        return {}, fila_cruda, True
 
     if nuevo_ur:
         estado["ur"] = nuevo_ur
@@ -228,7 +243,7 @@ def _leer_contexto_fila(ws, fila: int, estado: dict) -> tuple[dict, dict]:
     alias = celda("alias")
     fila_dict = {
         "fila_excel": fila,
-        "id_unidad_responsable": celda("id_ur"),
+        "id_unidad_responsable": id_ur,
         "unidad_responsable": estado["ur"],
         "unidad_ejecutora": estado["ue"],
         "unidad_informante": estado["ui"],
@@ -242,7 +257,7 @@ def _leer_contexto_fila(ws, fila: int, estado: dict) -> tuple[dict, dict]:
         "unidad_informante": estado["ui"],
         "unidad_final": estado["uf"],
     }
-    return contexto, fila_dict
+    return contexto, fila_dict, False
 
 
 def auditar_estructura(
@@ -261,15 +276,20 @@ def auditar_estructura(
     estado = {"ur": None, "ue": None, "ui": None, "uf": None}
 
     for fila in range(2, ws.max_row + 1):
-        contexto, fila_dict = _leer_contexto_fila(ws, fila, estado)
+        contexto, fila_dict, es_resumen = _leer_contexto_fila(ws, fila, estado)
 
-        if _es_fila_resumen(fila_dict):
+        if es_resumen:
+            valor = " / ".join(
+                filter(None, [
+                    fila_dict.get("unidad_responsable"),
+                    fila_dict.get("unidad_ejecutora"),
+                ])
+            )
             hallazgos.append(_hallazgo(
                 fila, "unidad_responsable", "fila_resumen", "info",
-                "Fila agregada de totales (no es unidad real).",
-                valor_actual=str(fila_dict.get("id_unidad_responsable") or fila_dict.get("unidad_ejecutora")),
-                valor_sugerido="Ignorar o eliminar del Excel.",
-                contexto=contexto,
+                "Fila de totales del Excel; se omite en consolidado y reportes.",
+                valor_actual=valor or None,
+                valor_sugerido="No requiere corrección; el pipeline la ignora.",
             ))
             continue
 

@@ -46,7 +46,8 @@ No se exportan correo principal, alias, región ni estatus en el archivo final.
 
 ### Reglas de verificación
 
-- Por cada uno de los **240 renglones**, se toman las columnas `correo` y `alias` del Excel de estructura.
+- Por cada uno de los **240 renglones** útiles, se toman las columnas `correo` y `alias` del Excel de estructura.
+- La fila final de totales (`N UNIDADES RESPONSABLES` / `M UNIDADES EJECUTORAS`) se omite siempre; no entra al JSON ni al consolidado, aunque cambie el número de UR/UE.
 - Se conservan **todos** los correos que aparecen en User Download (cuentas reales); los que no existen en GW se omiten (propuestas/planeadas).
 - Los dominios se normalizan antes del cruce (p. ej. `@fiscaliamichoacan.go.mx` → `@fiscaliamichoacan.gob.mx`) para tolerar typos en la estructura.
 - No se agregan cuentas de Google que no estén documentadas en el renglón correspondiente de la estructura.

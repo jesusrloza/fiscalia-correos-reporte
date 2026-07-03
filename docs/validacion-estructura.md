@@ -60,8 +60,8 @@ Cada hallazgo incluye:
 | `correo_duplicado_global` | info | Mismo correo en renglones distintos |
 | `propuesta_sin_gw` | info | Documentado en estructura pero no en User Download (**solo con `--google`**) |
 | `recuperable_normalizacion` | warning | Verificable en GW solo tras corregir dominio (**solo con `--google`**) |
-| `fila_resumen` | info | Fila agregada de totales (`12 UNIDADES`, etc.) |
-| `conteo_registros` | warning | Total de renglones ≠ 240 |
+| `fila_resumen` | info | Fila de totales del Excel (`N UNIDADES RESPONSABLES` / `M UNIDADES EJECUTORAS`); se omite en el pipeline |
+| `conteo_registros` | warning | Total de renglones útiles (sin fila de totales) ≠ 240 |
 
 ## Flujo operativo
 

@@ -12,16 +12,27 @@ from src.fge_reporte.organigrama.consolidado.estructura import leer_filas
 from src.fge_reporte.organigrama.hierarchy import filtrar_universo_nivel
 from src.fge_reporte.organigrama.analyzer import metricas_cobertura_area
 
-ESTRUCTURA_XLSX = ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
+ESTRUCTURA_INPUTS = ROOT / "inputs/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
+ESTRUCTURA_TMP = (
+    ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
+)
+TOTAL_REGISTROS_ESPERADO = 240
 
 
-@unittest.skipUnless(ESTRUCTURA_XLSX.exists(), "requiere Excel de estructura en tmp/")
+def _estructura_disponible() -> Path | None:
+    for ruta in (ESTRUCTURA_INPUTS, ESTRUCTURA_TMP):
+        if ruta.exists():
+            return ruta
+    return None
+
+
+@unittest.skipUnless(_estructura_disponible(), "requiere Excel de estructura")
 class TestNivelRenglonExtraccion(unittest.TestCase):
     def setUp(self):
-        self.filas = leer_filas(ESTRUCTURA_XLSX)
+        self.filas = leer_filas(_estructura_disponible())
 
     def test_total_registros(self):
-        self.assertEqual(len(self.filas), 240)
+        self.assertEqual(len(self.filas), TOTAL_REGISTROS_ESPERADO)
 
     def test_distribucion_uf(self):
         conteo = {}
@@ -29,7 +40,7 @@ class TestNivelRenglonExtraccion(unittest.TestCase):
             nr = f["nivel_renglon"]
             conteo[nr] = conteo.get(nr, 0) + 1
         self.assertGreater(conteo.get("UF", 0), 50)
-        self.assertEqual(sum(conteo.values()), 240)
+        self.assertEqual(sum(conteo.values()), TOTAL_REGISTROS_ESPERADO)
 
     def test_extincion_dominio_no_es_uf(self):
         dominio = [

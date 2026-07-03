@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from src.fge_reporte.organigrama.consolidado.estructura import (
+    _es_fila_resumen,
     extraer_estructura_json,
     leer_filas,
     normalizar_email_institucional,
@@ -22,15 +23,38 @@ from src.fge_reporte.organigrama.consolidado.generador import (
 from src.fge_reporte.organigrama.hierarchy import enriquecer_unidades, resolver_unidad_efectiva
 from src.fge_reporte.organigrama.loader import cargar_organigrama
 
-ESTRUCTURA_XLSX = ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 ESTRUCTURA_INPUTS = ROOT / "inputs/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
+ESTRUCTURA_TMP = (
+    ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
+)
+TOTAL_REGISTROS_ESPERADO = 240
 
 
 def _estructura_disponible() -> Path | None:
-    for ruta in (ESTRUCTURA_XLSX, ESTRUCTURA_INPUTS):
+    for ruta in (ESTRUCTURA_INPUTS, ESTRUCTURA_TMP):
         if ruta.exists():
             return ruta
     return None
+
+
+class TestFilaResumen(unittest.TestCase):
+    def test_detecta_totales_con_texto_completo(self):
+        self.assertTrue(_es_fila_resumen({
+            "unidad_responsable": "12 UNIDADES RESPONSABLES",
+            "unidad_ejecutora": "59 UNIDADES EJECUTORAS",
+        }))
+
+    def test_detecta_totales_aunque_cambie_el_numero(self):
+        self.assertTrue(_es_fila_resumen({
+            "unidad_responsable": "15 UNIDADES RESPONSABLES",
+            "unidad_ejecutora": "70 UNIDADES EJECUTORAS",
+        }))
+
+    def test_no_marca_unidad_real(self):
+        self.assertFalse(_es_fila_resumen({
+            "unidad_responsable": "ORGANO INTERNO DE CONTROL",
+            "unidad_ejecutora": "DIRECCION DE TRANSPARENCIA",
+        }))
 
 
 class TestVerificacionCorreos(unittest.TestCase):
@@ -118,14 +142,15 @@ class TestCasoDelitosFma(unittest.TestCase):
         self.assertIn("fsalgado.mp@fiscaliamichoacan.gob.mx", correos)
 
 
-@unittest.skipUnless(ESTRUCTURA_XLSX.exists(), "requiere Excel de estructura en tmp/")
+@unittest.skipUnless(_estructura_disponible(), "requiere Excel de estructura")
 class TestEstructuraCompleteness(unittest.TestCase):
     def test_total_registros(self):
-        filas = leer_filas(ESTRUCTURA_XLSX)
-        self.assertEqual(len(filas), 240)
+        filas = leer_filas(_estructura_disponible())
+        self.assertEqual(len(filas), TOTAL_REGISTROS_ESPERADO)
+        self.assertFalse(any(_es_fila_resumen(f) for f in filas))
 
     def test_extincion_dominio_presente(self):
-        filas = leer_filas(ESTRUCTURA_XLSX)
+        filas = leer_filas(_estructura_disponible())
         nombres = [
             str(f.get("unidad_informante") or "") + str(f.get("unidad_final") or "")
             for f in filas
@@ -133,21 +158,21 @@ class TestEstructuraCompleteness(unittest.TestCase):
         self.assertTrue(any("dominio" in n.lower() for n in nombres))
 
 
-@unittest.skipUnless(ESTRUCTURA_XLSX.exists(), "requiere Excel de estructura en tmp/")
+@unittest.skipUnless(_estructura_disponible(), "requiere Excel de estructura")
 class TestGeneradorV4SinFiltro(unittest.TestCase):
     def setUp(self):
         with tempfile.TemporaryDirectory() as tmp:
             json_path = Path(tmp) / "estructura.json"
-            self.documento = extraer_estructura_json(ESTRUCTURA_XLSX, json_path)
+            self.documento = extraer_estructura_json(_estructura_disponible(), json_path)
         self.filas = construir_filas_v4(self.documento, set())
 
     def test_no_descarta_sin_correo(self):
-        self.assertEqual(len(self.filas), 240)
+        self.assertEqual(len(self.filas), TOTAL_REGISTROS_ESPERADO)
         vacias = sum(1 for f in self.filas if not f["Correos Verificados en Google"])
         self.assertGreater(vacias, 0)
 
     def test_validacion_completa(self):
-        stats = validar_filas(self.filas)
+        stats = validar_filas(self.filas, total_esperado=TOTAL_REGISTROS_ESPERADO)
         self.assertTrue(stats["completo"])
         self.assertTrue(stats["tiene_extincion_dominio"])
 
@@ -184,7 +209,7 @@ class TestHierarchyNivel(unittest.TestCase):
         self.assertEqual(out.iloc[0]["nivel"], "UE")
 
 
-@unittest.skipUnless(ESTRUCTURA_XLSX.exists(), "requiere Excel de estructura en tmp/")
+@unittest.skipUnless(_estructura_disponible(), "requiere Excel de estructura")
 class TestLoaderV4Columnas(unittest.TestCase):
     def setUp(self):
         from src.fge_reporte.organigrama.consolidado.excel_theme import escribir_consolidado_excel
@@ -193,7 +218,7 @@ class TestLoaderV4Columnas(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.tmp_path = Path(self.tmp.name)
         documento = extraer_estructura_json(
-            ESTRUCTURA_XLSX,
+            _estructura_disponible(),
             self.tmp_path / "estructura.json",
         )
         filas = construir_filas_v4(documento, set())
@@ -217,7 +242,7 @@ class TestLoaderV4Columnas(unittest.TestCase):
         ):
             df = cargar_organigrama(self.tmp_path, "test_v4.xlsx", header_row=4)
 
-        self.assertEqual(len(df), 240)
+        self.assertEqual(len(df), TOTAL_REGISTROS_ESPERADO)
         for col in (
             "unidad_responsable", "unidad_ejecutora", "unidad_informante",
             "unidad_final", "nombre", "apellido_paterno", "apellido_materno", "correos_raw",
