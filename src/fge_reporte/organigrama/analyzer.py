@@ -13,17 +13,25 @@ def preparar_unidades_para_embudo(df_unidades: pd.DataFrame, fecha_ref, periodos
     return analizar_embudo(df, fecha_ref, periodos, col_email="email", col_sign_in="last_sign_in")
 
 
+def _subset_nivel_jerarquico(df: pd.DataFrame, nivel: str) -> pd.DataFrame:
+    """Filtra unidades para métricas de embudo por nivel jerárquico."""
+    if nivel == "UR" and "nivel" in df.columns:
+        return df[df["nivel"] == "UR"]
+    col_nivel = "nivel_renglon" if "nivel_renglon" in df.columns else "nivel"
+    return df[df[col_nivel] == nivel]
+
+
 def generar_resumen_organigrama(df: pd.DataFrame, periodos: list[tuple]) -> dict:
     resumen = {"General": calcular_metricas_embudo(df, periodos)}
-    col_nivel = "nivel_renglon" if "nivel_renglon" in df.columns else "nivel"
     for nivel in ("UR", "UE", "UI", "UF"):
-        sub = df[df[col_nivel] == nivel]
+        sub = _subset_nivel_jerarquico(df, nivel)
         if len(sub):
             resumen[nivel] = calcular_metricas_embudo(sub, periodos)
 
-    for ur in sorted(df["unidad_responsable"].dropna().unique()):
-        clave = f"UR::{ur}"
-        resumen[clave] = calcular_metricas_embudo(df[df["unidad_responsable"] == ur], periodos)
+    if "unidad_responsable" in df.columns:
+        for ur in sorted(df["unidad_responsable"].dropna().unique()):
+            clave = f"UR::{ur}"
+            resumen[clave] = calcular_metricas_embudo(df[df["unidad_responsable"] == ur], periodos)
     return resumen
 
 

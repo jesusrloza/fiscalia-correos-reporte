@@ -27,7 +27,7 @@ def _grafico_embudo_grupos(resumen: dict) -> plt.Figure:
     rects2 = ax.bar(x, df_plot["Correos Creados"], width, label="Correos Creados", color=theme.AZUL_CLARO)
     rects3 = ax.bar([xi + width for xi in x], df_plot["Cuentas Activas"], width, label="Cuentas Activas", color=theme.VERDE)
     ax.set_ylabel("Cantidad de Personal", fontsize=8, fontweight="bold", color="#333333")
-    ax.set_title("Embudo de Adopción de Correo por Puesto", fontsize=10, fontweight="bold", color=theme.AZUL_FGE, pad=12)
+    theme.titulo_grafico(fig, "Embudo de Adopción de Correo por Puesto", y=0.97)
     ax.set_xticks(x)
     ax.set_xticklabels(roles_labels, fontsize=8, fontweight="bold")
     ax.legend(frameon=True, facecolor="white", edgecolor="none", fontsize=7.5, loc="upper right")
@@ -39,7 +39,7 @@ def _grafico_embudo_grupos(resumen: dict) -> plt.Figure:
             ax.annotate(f"{int(h)}", xy=(rect.get_x() + rect.get_width() / 2, h),
                         xytext=(0, 2), textcoords="offset points", ha="center", va="bottom",
                         fontsize=7.5, fontweight="bold")
-    plt.tight_layout()
+    fig.subplots_adjust(top=0.84)
     return fig
 
 
@@ -60,7 +60,7 @@ def _grafico_brecha_creacion(resumen: dict) -> plt.Figure:
     ax.set_yticks(y)
     ax.set_yticklabels(roles_labels, fontsize=8, fontweight="bold")
     ax.set_xlabel("Porcentaje (%)", fontsize=8, fontweight="bold", color="#333333", labelpad=10)
-    ax.set_title("Brecha de Creación de Correos", fontsize=10, fontweight="bold", color=theme.AZUL_FGE, pad=12)
+    theme.titulo_grafico(fig, "Brecha de Creación de Correos", y=0.97)
     ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
     ax.set_xlim(0, 108)
@@ -94,7 +94,7 @@ def _grafico_adopcion_uso(resumen: dict) -> plt.Figure:
     ax.set_yticks(y)
     ax.set_yticklabels(roles_labels, fontsize=8, fontweight="bold")
     ax.set_xlabel("Porcentaje (%) del total de correos creados", fontsize=8, fontweight="bold", color="#333333", labelpad=10)
-    ax.set_title("Nivel de Adopción de las Cuentas Creadas", fontsize=10, fontweight="bold", color=theme.AZUL_FGE, pad=12)
+    theme.titulo_grafico(fig, "Nivel de Adopción de las Cuentas Creadas", y=0.97)
     ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
     ax.set_xlim(0, 108)
@@ -123,7 +123,7 @@ def _grafico_frecuencia_acceso(resumen: dict, periodos) -> plt.Figure:
     ax.set_yticklabels(etiquetas, fontsize=8, fontweight="bold")
     ax.invert_yaxis()
     ax.set_xlabel("Porcentaje de cuentas activas (%)", fontsize=8, fontweight="bold", color="#333333")
-    ax.set_title("Antigüedad del Último Acceso", fontsize=10, fontweight="bold", color=theme.AZUL_FGE, pad=12)
+    theme.titulo_grafico(fig, "Antigüedad del Último Acceso", y=0.97)
     ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
     ax.set_xlim(0, max(pcts) * 1.25 if pcts else 100)
@@ -132,7 +132,7 @@ def _grafico_frecuencia_acceso(resumen: dict, periodos) -> plt.Figure:
         if w > 0:
             ax.text(w + 1, bar.get_y() + bar.get_height() / 2, f"{val} ({pct:.1f}%)",
                     va="center", ha="left", fontsize=8.5, fontweight="bold", color="#333333")
-    plt.tight_layout()
+    fig.subplots_adjust(top=0.84)
     return fig
 
 

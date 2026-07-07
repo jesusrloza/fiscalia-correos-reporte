@@ -20,6 +20,17 @@ GRIS = "#5F5F5F"
 GRIS_TENUE = "#F9FBFD"
 ORO = "#D4AF37"
 
+FIG_ANCHO_IN = 6.5
+ASPECT_COBERTURA_UR = 0.64
+
+
+def figsize_con_aspect(aspect: float) -> tuple[float, float]:
+    return (FIG_ANCHO_IN, FIG_ANCHO_IN * aspect)
+
+
+def titulo_grafico(fig, texto: str, y: float = 0.98) -> None:
+    fig.suptitle(texto, fontsize=10, fontweight="bold", color=AZUL_FGE, y=y, ha="center")
+
 sns.set_theme(style="whitegrid")
 plt.rcParams.update({
     "font.sans-serif": "DejaVu Sans",
@@ -193,9 +204,19 @@ def aplicar_leyenda_inferior(fig, ax, ncol: int = 2, bottom: float = 0.30):
                ncol=ncol, frameon=False, fontsize=8)
 
 
+def _aspect_ratio_png(buf) -> float:
+    buf.seek(16)
+    width = int.from_bytes(buf.read(4), "big")
+    height = int.from_bytes(buf.read(4), "big")
+    buf.seek(0)
+    return height / width if width else 0.45
+
+
 def fig_to_image(fig, width_points=468, aspect_ratio=0.45) -> Image:
     buf = io.BytesIO()
     fig.savefig(buf, format="png", bbox_inches="tight", dpi=200)
     plt.close(fig)
     buf.seek(0)
+    if aspect_ratio is None:
+        aspect_ratio = _aspect_ratio_png(buf)
     return Image(buf, width=width_points, height=width_points * aspect_ratio)

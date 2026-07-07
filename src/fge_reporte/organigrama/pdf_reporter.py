@@ -25,16 +25,25 @@ def _grafico_embudo_niveles(resumen: dict) -> plt.Figure:
     fig, ax = plt.subplots(figsize=(6.5, 2.8))
     x = range(len(keys))
     width = 0.24
-    ax.bar([xi - width for xi in x], df_plot["Universo"], width, label="Universo", color=theme.AZUL_FGE)
-    ax.bar(x, df_plot["Correo área en GW"], width, label="Correo área en GW", color=theme.AZUL_CLARO)
-    ax.bar([xi + width for xi in x], df_plot["Cuentas activas"], width, label="Cuentas activas", color=theme.VERDE)
-    ax.set_title("Embudo por Nivel Jerárquico", fontsize=10, fontweight="bold", color=theme.AZUL_FGE)
+    rects1 = ax.bar([xi - width for xi in x], df_plot["Universo"], width, label="Universo", color=theme.AZUL_FGE)
+    rects2 = ax.bar(x, df_plot["Correo área en GW"], width, label="Correo área en GW", color=theme.AZUL_CLARO)
+    rects3 = ax.bar([xi + width for xi in x], df_plot["Cuentas activas"], width, label="Cuentas activas", color=theme.VERDE)
+    max_val = float(df_plot.values.max()) if len(df_plot) else 1.0
+    ax.set_ylim(0, max(max_val * 1.18, 1))
+    ax.set_ylabel("Cantidad de Unidades", fontsize=8, fontweight="bold", color="#333333")
+    theme.titulo_grafico(fig, "Embudo por Nivel Jerárquico", y=0.97)
     ax.set_xticks(x)
-    ax.set_xticklabels([labels[k] for k in keys], fontsize=8)
-    ax.legend(fontsize=7.5)
+    ax.set_xticklabels([labels[k] for k in keys], fontsize=8, fontweight="bold")
+    ax.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3)
     ax.grid(axis="y", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
-    plt.tight_layout()
+    for rect in rects1 + rects2 + rects3:
+        h = rect.get_height()
+        if h > 0:
+            ax.annotate(f"{int(h)}", xy=(rect.get_x() + rect.get_width() / 2, h),
+                        xytext=(0, 4), textcoords="offset points", ha="center", va="bottom",
+                        fontsize=9, fontweight="bold", color="#333333")
+    fig.subplots_adjust(bottom=0.22, top=0.82)
     return fig
 
 
@@ -47,17 +56,20 @@ def _grafico_brecha_area(cobertura: dict) -> plt.Figure:
     labels = ["Con correo de área", "Solo nominal", "Sin correo de área"]
     colores = [theme.AZUL_CLARO, theme.NARANJA, theme.ROJO]
     pcts = [v / total * 100 if total else 0 for v in vals]
-    fig, ax = plt.subplots(figsize=(6.5, 2.4))
+    fig, ax = plt.subplots(figsize=(6.5, 2.6))
     y = range(len(labels))
-    ax.barh(y, pcts, color=colores, height=0.5)
+    ax.barh(y, pcts, color=colores, height=0.65)
     ax.set_yticks(y)
-    ax.set_yticklabels(labels, fontsize=8)
-    ax.set_xlabel("Porcentaje del organigrama (%)", fontsize=8)
-    ax.set_title("Brecha de Correo Institucional de Área", fontsize=10, fontweight="bold", color=theme.AZUL_FGE)
-    for i, (v, p) in enumerate(zip(vals, pcts)):
-        ax.text(p + 1, i, f"{v} ({p:.1f}%)", va="center", fontsize=8)
+    ax.set_yticklabels(labels, fontsize=8, fontweight="bold")
+    ax.set_xlabel("Porcentaje del organigrama (%)", fontsize=8, fontweight="bold", color="#333333", labelpad=10)
+    theme.titulo_grafico(fig, "Brecha de Correo Institucional de Área", y=0.97)
+    ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
-    plt.tight_layout()
+    ax.set_xlim(0, max(pcts) * 1.3 if pcts else 100)
+    for i, (v, p) in enumerate(zip(vals, pcts)):
+        if p > 0:
+            theme.etiqueta_segmento_barra(ax, p / 2, i, p, f"{v} ({p:.1f}%)")
+    fig.subplots_adjust(top=0.84)
     return fig
 
 
@@ -70,12 +82,26 @@ def _grafico_ur_top(resumen: dict) -> plt.Figure:
         return fig
     labels = [i[0][:35] for i in items]
     pcts = [i[1]["pct_correo"] for i in items]
-    fig, ax = plt.subplots(figsize=(6.5, max(3.0, 0.35 * len(items))))
-    ax.barh(labels, pcts, color=theme.AZUL_CLARO)
-    ax.set_xlabel("Cobertura con correo de área (%)", fontsize=8)
-    ax.set_title("Cobertura por Unidad Responsable (menor a mayor)", fontsize=10, fontweight="bold", color=theme.AZUL_FGE)
+    fig, ax = plt.subplots(figsize=theme.figsize_con_aspect(theme.ASPECT_COBERTURA_UR))
+    bars = ax.barh(labels, pcts, color=theme.AZUL_CLARO, height=0.72)
+    theme.titulo_grafico(fig, "Cobertura por Unidad Responsable (menor a mayor)", y=0.98)
+    ax.set_xlabel("Cobertura con correo de área (%)", fontsize=9, fontweight="bold", color="#333333", labelpad=6)
+    ax.tick_params(axis="y", labelsize=9)
+    for tick in ax.get_yticklabels():
+        tick.set_fontweight("bold")
+    ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
-    plt.tight_layout()
+    ax.set_xlim(0, 100)
+    ax.set_xticks([0, 20, 40, 60, 80, 100])
+    for bar, (_, metrics) in zip(bars, items):
+        w = bar.get_width()
+        if w <= 0:
+            continue
+        texto = f"{metrics['con_correo']}/{metrics['total']} ({metrics['pct_correo']}%)"
+        y_pos = bar.get_y() + bar.get_height() / 2
+        ax.text(w / 2, y_pos, texto, va="center", ha="center",
+                fontsize=9.5, fontweight="bold", color="white", clip_on=False)
+    fig.subplots_adjust(left=0.38, top=0.91, bottom=0.07, right=0.97)
     return fig
 
 
@@ -88,16 +114,22 @@ def _grafico_frecuencia(resumen: dict, periodos) -> plt.Figure:
     fig, ax = plt.subplots(figsize=(6.5, 2.3))
     y = range(len(etiquetas))
     colores = [theme.VERDE, theme.AZUL_CLARO, "#4472C4", theme.ORO, theme.ROJO]
-    ax.barh(y, pcts, color=colores[:len(etiquetas)], height=0.5)
+    bars = ax.barh(y, pcts, color=colores[:len(etiquetas)], height=0.5)
     ax.set_yticks(y)
-    ax.set_yticklabels(etiquetas, fontsize=8)
+    ax.set_yticklabels(etiquetas, fontsize=8, fontweight="bold")
     ax.invert_yaxis()
-    ax.set_title("Antigüedad del Último Acceso (correos de área)", fontsize=10, fontweight="bold", color=theme.AZUL_FGE)
-    for bar, val, pct in zip(ax.patches, valores, pcts):
-        if bar.get_width() > 0:
-            ax.text(bar.get_width() + 1, bar.get_y() + bar.get_height() / 2,
-                    f"{val} ({pct:.1f}%)", va="center", fontsize=8)
-    plt.tight_layout()
+    ax.set_xlabel("Porcentaje de cuentas activas (%)", fontsize=8, fontweight="bold", color="#333333")
+    theme.titulo_grafico(fig, "Antigüedad del Último Acceso (correos de área)", y=0.97)
+    ax.grid(axis="x", linestyle="--", alpha=0.4)
+    sns.despine(left=True, bottom=True)
+    ax.set_xlim(0, max(pcts) * 1.25 if pcts else 100)
+    for bar, val, pct in zip(bars, valores, pcts):
+        w = bar.get_width()
+        if w > 0:
+            ax.text(w + 1, bar.get_y() + bar.get_height() / 2,
+                    f"{val} ({pct:.1f}%)", va="center", ha="left",
+                    fontsize=8.5, fontweight="bold", color="#333333")
+    fig.subplots_adjust(top=0.84)
     return fig
 
 
@@ -190,8 +222,8 @@ def generar_pdf(resumen, cobertura, periodos, ruta_salida: Path, fecha_ref: date
 
     elementos.append(Paragraph("Adopción y Uso de Correos de Área", s["h1"]))
     elementos.append(theme.fig_to_image(_grafico_frecuencia(resumen, periodos), aspect_ratio=0.38))
-    elementos.append(Spacer(1, 10))
-    elementos.append(theme.fig_to_image(_grafico_ur_top(resumen), aspect_ratio=0.45))
+    elementos.append(Spacer(1, 8))
+    elementos.append(theme.fig_to_image(_grafico_ur_top(resumen), aspect_ratio=theme.ASPECT_COBERTURA_UR))
     elementos.append(PageBreak())
 
     elementos.append(Paragraph("Conclusiones", s["h1"]))
