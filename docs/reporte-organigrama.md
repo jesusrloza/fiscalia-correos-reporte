@@ -7,7 +7,7 @@ Evalúa si las unidades del organigrama de la FGE cuentan con un **correo instit
 ## Comando
 
 ```bash
-python src/report_organigrama.py
+python src/reporte_organigrama.py
 ```
 
 ### Modos parciales
@@ -21,7 +21,7 @@ python src/report_organigrama.py
 
 ## Insumo principal
 
-`inputs/generated/FGE_Correos_Organigrama_Consolidado_v4.xlsx` – columnas:
+`outputs/intermedios/organigrama/FGE_Correos_Organigrama_Consolidado_v4.xlsx` – columnas:
 
 - Unidad Responsable, Ejecutora, Informante, Final
 - Nombre(s), Ap. Paterno, Ap. Materno
@@ -70,7 +70,7 @@ Regenerar el consolidado tras actualizar la estructura para que `Nivel Renglón`
 | `reporte_analisis_organigrama.xlsx` | Tablas ejecutivas |
 | `correo_area_sin_acceso.xlsx` | Correos de área en Google sin login (universo activo) |
 | `sin_correo_area.xlsx` | Unidades sin correo de área en el universo activo |
-| `_debug/unidades_efectivas.csv` | Snapshot de carga para validación |
+| `unidades_efectivas.csv` | Snapshot de carga para validación (solo con `--debug`, en `outputs/intermedios/organigrama/`) |
 
 ## Embudo de análisis
 

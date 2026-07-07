@@ -23,7 +23,7 @@ from src.fge_reporte.organigrama.consolidado.generador import (
 from src.fge_reporte.organigrama.hierarchy import enriquecer_unidades, resolver_unidad_efectiva
 from src.fge_reporte.organigrama.loader import cargar_organigrama
 
-ESTRUCTURA_INPUTS = ROOT / "inputs/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
+ESTRUCTURA_INPUTS = ROOT / "inputs/organigrama/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 ESTRUCTURA_TMP = (
     ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 )

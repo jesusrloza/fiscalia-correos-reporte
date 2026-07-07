@@ -10,8 +10,8 @@ A diferencia de la v3, **no omite unidades sin correo en Google**: todas las fil
 
 | Tipo | Carpeta | Ejemplos |
 |------|---------|----------|
-| **Raw** (sobrescribir) | `inputs/` | `User_Download_*.xlsx`, `UsuariosActivos RH.xlsx`, `FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx` |
-| **Generados** | `inputs/generated/` | `estructura_fge.json`, `FGE_Correos_Organigrama_Consolidado_v4.xlsx` |
+| **Externos** | `inputs/{google_workspace,rrhh,organigrama}/` | `User_Download_*.xlsx`, `UsuariosActivos RH.xlsx`, `FGE-DGTIPE-...-V2.xlsx` |
+| **Generados** | `outputs/intermedios/organigrama/` | `estructura_fge.json`, `FGE_Correos_Organigrama_Consolidado_v4.xlsx` |
 
 Los archivos en `inputs/` están en `.gitignore` por contener datos sensibles.
 
@@ -27,8 +27,8 @@ python src/generar_consolidado_organigrama.py
 |------|-------------|
 | `--estructura` | Excel de estructura FGE (default: auto-detectar en `inputs/`) |
 | `--google` | User Download de Google Admin (default: auto-detectar) |
-| `--json` | Ruta del JSON intermedio (default: `inputs/generated/estructura_fge.json`) |
-| `--salida` | Ruta del consolidado (default: `inputs/generated/FGE_Correos_Organigrama_Consolidado_v4.xlsx`) |
+| `--json` | Ruta del JSON (default: `outputs/intermedios/organigrama/estructura_fge.json`) |
+| `--salida` | Ruta del consolidado (default: `outputs/intermedios/organigrama/FGE_Correos_Organigrama_Consolidado_v4.xlsx`) |
 | `--solo-extraer-json` | Solo genera `estructura_fge.json` sin consolidado |
 
 También vía entry point: `fiscalia-generar-consolidado-organigrama`.
@@ -67,7 +67,7 @@ Al generar, el script reporta:
 1. Sobrescribir `User_Download` y/o Excel de estructura en `inputs/` cuando haya actualizaciones.
 2. (Opcional) Auditar calidad del Excel: `python src/reporte_errores_estructura.py --google` — ver [validacion-estructura.md](validacion-estructura.md).
 3. Ejecutar `generar_consolidado_organigrama.py`.
-4. Ejecutar `report_organigrama.py` (lee automáticamente desde `inputs/generated/`).
+4. Ejecutar `reporte_organigrama.py` (lee desde `outputs/intermedios/organigrama/`).
 
 ## Migración desde v3
 
@@ -80,6 +80,6 @@ Al generar, el script reporta:
 Cuando el consolidado se edite colaborativamente en Google Drive:
 
 1. Descargar la versión actualizada.
-2. Sobrescribir `inputs/generated/FGE_Correos_Organigrama_Consolidado_v4.xlsx`.
-3. Ejecutar solo `report_organigrama.py` (sin regenerar desde estructura).
+2. Sobrescribir `outputs/intermedios/organigrama/FGE_Correos_Organigrama_Consolidado_v4.xlsx`.
+3. Ejecutar solo `reporte_organigrama.py` (sin regenerar desde estructura).
 4. Archivar el Excel de estructura V2 y retirar el generador automático.

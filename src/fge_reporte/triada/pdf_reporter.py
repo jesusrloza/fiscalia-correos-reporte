@@ -174,21 +174,17 @@ def generar_pdf(df, resumen, periodos, ruta_salida: Path, fecha_ref: datetime) -
     elementos.append(Spacer(1, 10))
 
     m_gen = resumen["General"]
-    t_kpis = Table([[
-        [Paragraph(f"<b>{m_gen['total']:,}</b>", s["kpi_num"]), Paragraph("<b>UNIVERSO TRIADA</b><br/>Personal activo en RH", s["kpi_label"])],
-        [Paragraph(f"<b>{m_gen['con_correo']:,}</b>", s["kpi_num"]), Paragraph(f"<b>CORREOS CREADOS</b><br/>Cobertura: <b>{m_gen['pct_correo']}%</b>", s["kpi_label"])],
-        [Paragraph(f"<b>{m_gen['con_acceso']:,}</b>", s["kpi_num"]), Paragraph(f"<b>CUENTAS ACTIVAS</b><br/>Uso Real: <b>{m_gen['pct_acceso']}%</b>", s["kpi_label"])],
-    ]], colWidths=[160, 160, 160], rowHeights=[55])
-    t_kpis.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), HexColor(theme.GRIS_TENUE)),
-        ("BOX", (0, 0), (0, 0), 1, HexColor(theme.AZUL_CLARO)),
-        ("BOX", (1, 0), (1, 0), 1, HexColor(theme.AZUL_CLARO)),
-        ("BOX", (2, 0), (2, 0), 1, HexColor(theme.AZUL_CLARO)),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-    ]))
-    elementos.extend([t_kpis, Spacer(1, 20), Paragraph("Métricas de Adopción por Grupo Operativo", s["h2"])])
+    elementos.extend([
+        theme.tabla_kpis_resumen([
+            (f"{m_gen['total']:,}", "<b>UNIVERSO TRIADA</b><br/>Personal activo en RH"),
+            (f"{m_gen['con_correo']:,}", f"<b>CORREOS CREADOS</b><br/>Cobertura: <b>{m_gen['pct_correo']}%</b>"),
+            (f"{m_gen['con_acceso']:,}", f"<b>CUENTAS ACTIVAS</b><br/>Uso Real: <b>{m_gen['pct_acceso']}%</b>"),
+        ], s),
+        Spacer(1, 20),
+        Paragraph("Métricas de Adopción por Grupo Operativo", s["h2"]),
+    ])
 
-    summary_data = [[
+    header_cells = [
         Paragraph("Puesto de<br/>la Triada", s["tabla_header"]),
         Paragraph("Universo<br/>RH", s["tabla_header"]),
         Paragraph("Con<br/>Correo", s["tabla_header"]),
@@ -196,11 +192,12 @@ def generar_pdf(df, resumen, periodos, ruta_salida: Path, fecha_ref: datetime) -
         Paragraph("Con<br/>Acceso", s["tabla_header"]),
         Paragraph("Adopción<br/>/ Correo", s["tabla_header"]),
         Paragraph("Adopción<br/>/ Universo", s["tabla_header"]),
-    ]]
+    ]
+    data_rows = []
     for key, name in [("MP", "Ministerio Público"), ("PDI", "Policía de Investigación"), ("Perito", "Servicios Periciales"), ("General", "Total General")]:
         m = resumen[key]
         is_total = key == "General"
-        summary_data.append([
+        data_rows.append([
             Paragraph(f"<b>{name}</b>", s["tabla_bold"]) if is_total else Paragraph(name, s["tabla"]),
             Paragraph(f"{m['total']:,}", s["tabla_center"]),
             Paragraph(f"{m['con_correo']:,}", s["tabla_center"]),
@@ -209,16 +206,12 @@ def generar_pdf(df, resumen, periodos, ruta_salida: Path, fecha_ref: datetime) -
             Paragraph(f"{m['pct_acceso_de_correo']}%", s["tabla_center"]),
             Paragraph(f"{m['pct_acceso']}%", s["tabla_center"]),
         ])
-    t_summary = Table(summary_data, colWidths=[118, 54, 54, 50, 54, 68, 68], rowHeights=[30, None, None, None, None])
-    t_summary.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), HexColor(theme.AZUL_FGE)),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#CCCCCC")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [HexColor(theme.GRIS_TENUE), HexColor("#FFFFFF")]),
-        ("BACKGROUND", (0, -1), (-1, -1), HexColor(theme.GRIS_TENUE)),
-        ("LINEABOVE", (0, -1), (-1, -1), 1, HexColor(theme.AZUL_FGE)),
-    ]))
-    elementos.extend([t_summary, PageBreak()])
+    elementos.append(theme.tabla_metricas_adopcion(
+        header_cells, data_rows, s,
+        col_widths=[118, 54, 54, 50, 54, 68, 68],
+        total_row_index=4,
+    ))
+    elementos.append(PageBreak())
 
     m_sp, m_pdi, m_mp = resumen["Perito"], resumen["PDI"], resumen["MP"]
     sp_sin, sp_pct_sin = m_sp["total"] - m_sp["con_correo"], round(100.0 - m_sp["pct_correo"], 1)

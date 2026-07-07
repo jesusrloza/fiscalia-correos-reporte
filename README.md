@@ -2,14 +2,14 @@
 
 Sistema de reporteo automatizado para análisis de adopción de correos electrónicos institucionales de la **Fiscalía General del Estado de Michoacán (FGE)**.
 
-Incluye dos reportes independientes:
-
 | Reporte | Comando | Ámbito |
 |---------|---------|--------|
-| **Triada** | `python src/report_triada.py` | Personal operativo AMP, PDI y SP |
-| **Organigrama** | `python src/report_organigrama.py` | Unidades del organigrama y correos de área |
+| **Triada** | `python src/reporte_triada.py` | Personal operativo AMP, PDI y SP |
+| **Organigrama** | `python src/reporte_organigrama.py` | Unidades del organigrama y correos de área |
+| **Estructura RRHH** | `python src/reporte_estructura.py` | Plantilla ESTRUCTURA y correos de área pendientes |
+| **Políticas** | `python src/reporte_politicas.py` | Infractores de políticas de uso de correo |
 
-Documentación detallada en [`docs/`](docs/README.md).
+Documentación detallada en [`docs/`](docs/README.md). Notas de ejecución del plan en [`.docs/PLAN-MAESTRO.md`](.docs/PLAN-MAESTRO.md) (local, no versionado).
 
 ---
 
@@ -17,121 +17,80 @@ Documentación detallada en [`docs/`](docs/README.md).
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate   # Linux/Mac
+.venv\Scripts\activate
 pip install -e .
 ```
 
 ---
 
-## Archivos de entrada (`inputs/`)
+## Insumos (`inputs/`)
 
-### Raw (sobrescribir con datos actualizados)
-
-| Archivo | Uso |
-|---------|-----|
-| `User_Download_*.xlsx` | Google Admin — triada y organigrama |
-| `UsuariosActivos RH.xlsx` | RRHH — triada |
-| `FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx` | Estructura FGE — generación de consolidado |
-
-### Generados (`inputs/generated/`)
-
-| Archivo | Uso |
-|---------|-----|
-| `estructura_fge.json` | Estructura extraída (intermedio) |
-| `FGE_Correos_Organigrama_Consolidado_v4.xlsx` | Consolidado organigrama — reporte organigrama |
-
-| Reporte | Archivos |
+| Carpeta | Archivos |
 |---------|----------|
-| Triada | `UsuariosActivos RH.xlsx` + User Download |
-| Organigrama | Consolidado v4 (en `generated/`) + User Download |
+| `google_workspace/` | `User_Download_*.xlsx` |
+| `rrhh/` | `UsuariosActivos RH.xlsx`, `ESTRUCTURA.xlsx` |
+| `organigrama/` | `FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx` |
 
-Los nombres pueden configurarse en `config.py` (`RRHH_FILE`, `USER_DOWNLOAD_FILE`, `ORGANIGRAMA_FILE`, `ESTRUCTURA_FILE`).
+Los archivos en `inputs/` (raíz) siguen detectándose durante la transición. **No generar** artefactos en `inputs/` — el consolidado v4 va a `outputs/intermedios/organigrama/`.
+
+Ver [docs/catalogo-insumos.md](docs/catalogo-insumos.md).
 
 ---
 
 ## Uso
 
 ```bash
-# Reporte triada (personal investigador)
-python src/report_triada.py
-
-# Reporte organigrama (estructura y correos de área)
-python src/report_organigrama.py
-
-# Generar consolidado organigrama v4 (estructura + Google Admin)
+# Consolidado organigrama v4
 python src/generar_consolidado_organigrama.py
 
-# Modos parciales organigrama
-python src/report_organigrama.py --solo-carga
-python src/report_organigrama.py --solo-clasificacion
-python src/report_organigrama.py --sin-pdf
-python src/report_organigrama.py --nivel UF
+# Reportes
+python src/reporte_triada.py
+python src/reporte_organigrama.py
+python src/reporte_estructura.py
+python src/reporte_politicas.py
 
-# Limpiar salidas
-python src/clean_output.py
+# Acciones masivas Google Admin
+python src/generar_carga_masiva_gw.py --origen estructura
+python src/generar_carga_masiva_gw.py --origen organigrama
+python src/generar_correccion_masiva_gw.py
 
-# Datos de prueba (solo triada)
-python src/generar_datos_ejemplo.py
+# Limpieza
+python src/limpiar_outputs.py
 ```
 
-También vía entry points: `fiscalia-reporte-triada`, `fiscalia-reporte-organigrama`, `fiscalia-generar-consolidado-organigrama`, `fiscalia-clean-output`.
+Modos organigrama: `--solo-carga`, `--solo-clasificacion`, `--sin-pdf`, `--nivel UF`, `--debug`.
 
 ---
 
-## Archivos de salida
+## Salidas (`outputs/`)
 
-### `outputs/triada/`
-
-| Archivo | Audiencia |
-|---------|-----------|
-| `reporte_triada_YYYYMMDD.pdf` | Directivos |
-| `reporte_analisis_triada.xlsx` | Dirección |
-| `cruce_bases_triada.xlsx` | TI / RRHH / operación |
-| `matching_dudoso.xlsx` | Revisión manual |
-
-### `outputs/organigrama/`
-
-| Archivo | Audiencia |
-|---------|-----------|
-| `reporte_organigrama_YYYYMMDD.pdf` | Directivos |
-| `correos_clasificados.xlsx` | Validación TI |
-| `cruce_organigrama.xlsx` | Operación |
-| `reporte_analisis_organigrama.xlsx` | Dirección |
-| `sin_correo_area.xlsx` | Seguimiento brechas |
-| `correo_area_sin_acceso.xlsx` | Activación de cuentas |
+| Carpeta | Contenido principal |
+|---------|---------------------|
+| `triada/` | PDF, cruce, matching dudoso |
+| `organigrama/` | PDF, sin_correo_area, correo_area_sin_acceso |
+| `estructura/` | correos_area_pendientes, carga_masiva CSV |
+| `politicas/` | infractores_politicas.xlsx |
+| `intermedios/organigrama/` | consolidado v4, JSON, debug CSV |
 
 ---
 
-## Estructura del proyecto
+## Configuración
 
-```
-src/
-├── report_triada.py                  # Ejecutar: reporte triada
-├── report_organigrama.py             # Ejecutar: reporte organigrama
-├── generar_consolidado_organigrama.py # Ejecutar: consolidado v4
-├── clean_output.py
-├── generar_datos_ejemplo.py
-└── fge_reporte/                      # Módulos internos
-    ├── common/                       # GW, embudo, tema PDF
-    ├── triada/
-    └── organigrama/
-        └── consolidado/              # Generación consolidado v4
-```
-
-Ver [`docs/estructura-proyecto.md`](docs/estructura-proyecto.md).
+- `config.py` — parámetros globales y rutas
+- `config/puestos_estructura.json` — puestos incluidos en reporte estructura
+- `config/politicas_correo.json` — reglas de cumplimiento de correo
 
 ---
 
-## Configuración (`config.py`)
+## Convención de scripts
 
-Parámetros principales:
+Scripts operativos en `src/`:
 
-- `PERIODOS_ACCESO` – ventanas temporales de último acceso
-- `PATRONES_TRIADA`, `EXCLUSIONES_PUESTO` – filtro de personal
-- `PALABRAS_CLAVE_CORREO_AREA` – clasificación de correos de área
-- `ORGANIGRAMA_HEADER_ROW` – fila de encabezados del consolidado
-- `ORGANIGRAMA_NIVEL` – nivel de unidad efectiva (`UR`, `UE`, `UI`, `UF`)
+- `reporte_*.py` — pipelines de reporte y diagnóstico
+- `generar_*.py` — generadores de artefactos (consolidado, carga/corrección GW)
+- `limpiar_*.py` — utilidades de mantenimiento
+
+Datos sintéticos para pruebas locales: `python tests/fixtures/generar_datos_ejemplo.py`
 
 ---
 

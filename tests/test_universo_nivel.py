@@ -12,7 +12,7 @@ from src.fge_reporte.organigrama.consolidado.estructura import leer_filas
 from src.fge_reporte.organigrama.hierarchy import filtrar_universo_nivel
 from src.fge_reporte.organigrama.analyzer import metricas_cobertura_area
 
-ESTRUCTURA_INPUTS = ROOT / "inputs/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
+ESTRUCTURA_INPUTS = ROOT / "inputs/organigrama/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 ESTRUCTURA_TMP = (
     ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 )

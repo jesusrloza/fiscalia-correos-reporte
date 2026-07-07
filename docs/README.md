@@ -1,43 +1,36 @@
 # Documentación técnica
 
-Índice de la documentación del sistema de reporteo de correos institucionales de la FGE.
-
 | Documento | Descripción |
 |-----------|-------------|
-| [reporte-triada.md](reporte-triada.md) | Reporte de adopción en la triada investigadora (AMP, PDI, SP) |
-| [reporte-organigrama.md](reporte-organigrama.md) | Reporte de correos por estructura orgánica |
-| [consolidado-organigrama.md](consolidado-organigrama.md) | Generación del consolidado v4 |
-| [clasificacion-correos.md](clasificacion-correos.md) | Reglas para distinguir correos de área vs. nominales |
-| [estructura-proyecto.md](estructura-proyecto.md) | Árbol de directorios y convenciones del código |
+| [reporte-triada.md](reporte-triada.md) | Reporte triada investigadora |
+| [reporte-organigrama.md](reporte-organigrama.md) | Reporte correos por estructura orgánica |
+| [reporte-estructura.md](reporte-estructura.md) | Correos de área por ESTRUCTURA RRHH |
+| [reporte-politicas.md](reporte-politicas.md) | Infractores de políticas de correo |
+| [consolidado-organigrama.md](consolidado-organigrama.md) | Generación consolidado v4 |
+| [clasificacion-correos.md](clasificacion-correos.md) | Reglas área vs nominal |
+| [estructura-proyecto.md](estructura-proyecto.md) | Árbol de directorios |
+| [catalogo-insumos.md](catalogo-insumos.md) | Fichas de insumos externos |
+| [mapa-salidas.md](mapa-salidas.md) | Inventario de entregables |
+| [convenciones-repo.md](convenciones-repo.md) | Nombres de scripts y carpetas |
+| [runbook-mensual.md](runbook-mensual.md) | Ciclo mensual de reportes |
 
-## Comandos rápidos
+## Comandos
 
 ```bash
-# Activar entorno
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-pip install -e .
-
-# Reportes
-python src/report_triada.py
-python src/report_organigrama.py
 python src/generar_consolidado_organigrama.py
-python src/clean_output.py
-
-# Modos parciales (organigrama)
-python src/report_organigrama.py --solo-carga
-python src/report_organigrama.py --solo-clasificacion
-python src/report_organigrama.py --sin-pdf
-python src/report_organigrama.py --nivel UF
+python src/reporte_triada.py
+python src/reporte_organigrama.py
+python src/reporte_estructura.py
+python src/reporte_politicas.py
+python src/generar_carga_masiva_gw.py
+python src/generar_correccion_masiva_gw.py
+python src/limpiar_outputs.py
 ```
 
-## Insumos requeridos
+## Insumos
 
-### Raw (`inputs/`)
+Ver [catalogo-insumos.md](catalogo-insumos.md) e [inputs/README.md](../inputs/README.md).
 
-- **Triada:** `UsuariosActivos RH.xlsx` + User Download
-- **Generación consolidado:** Excel de estructura FGE + User Download
+## Entry points
 
-### Generados (`inputs/generated/`)
-
-- **Organigrama:** `FGE_Correos_Organigrama_Consolidado_v4.xlsx` + User Download
+`fiscalia-reporte-triada`, `fiscalia-reporte-organigrama`, `fiscalia-reporte-estructura`, `fiscalia-reporte-politicas`, `fiscalia-generar-consolidado-organigrama`, `fiscalia-generar-carga-masiva-gw`, `fiscalia-generar-correccion-masiva-gw`, `fiscalia-limpiar-outputs`.

@@ -2,14 +2,11 @@
 import pandas as pd
 from pathlib import Path
 
-from src.fge_reporte.common.gw_loader import detectar_archivos_gw_rrhh
+from src.fge_reporte.common.gw_loader import detectar_archivo_rrhh_personal
 
 
 def cargar_rrhh(inputs_dir: Path, archivo: str | None, header_row: int) -> pd.DataFrame:
-    if archivo:
-        ruta = inputs_dir / archivo
-    else:
-        ruta, _ = detectar_archivos_gw_rrhh(inputs_dir)
+    ruta = detectar_archivo_rrhh_personal(inputs_dir, archivo)
     print(f"  -> RRHH: {ruta.name}")
 
     df = pd.read_excel(ruta, header=header_row, engine="openpyxl")

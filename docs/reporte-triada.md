@@ -13,7 +13,7 @@ Cruza el listado de RRHH con Google Workspace mediante **fuzzy matching** de nom
 ## Comando
 
 ```bash
-python src/report_triada.py
+python src/reporte_triada.py
 ```
 
 ## Insumos

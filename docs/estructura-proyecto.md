@@ -2,69 +2,54 @@
 
 ```
 fiscalia-correos-reporte/
-├── config.py                    # Parámetros globales
-├── README.md                    # Guía principal
-├── docs/                        # Documentación detallada
-├── inputs/                      # Archivos raw (sobrescribir)
-│   └── generated/               # Artefactos generados (consolidado v4, JSON)
+├── config.py
+├── config/
+│   ├── puestos_estructura.json
+│   └── politicas_correo.json
+├── inputs/
+│   ├── README.md
+│   ├── google_workspace/
+│   ├── rrhh/
+│   └── organigrama/
 ├── outputs/
-│   ├── triada/                  # Salidas del reporte triada
-│   └── organigrama/             # Salidas del reporte organigrama
+│   ├── intermedios/organigrama/
+│   ├── triada/
+│   ├── organigrama/
+│   ├── estructura/
+│   └── politicas/
+├── docs/
 └── src/
-    ├── report_triada.py         # [EJECUTABLE] Pipeline triada
-    ├── report_organigrama.py    # [EJECUTABLE] Pipeline organigrama
-    ├── generar_consolidado_organigrama.py  # [EJECUTABLE] Consolidado v4
-    ├── clean_output.py          # [EJECUTABLE] Limpia outputs/
-    ├── generar_datos_ejemplo.py # [EJECUTABLE] Datos de prueba triada
-    └── fge_reporte/             # Paquete interno (no ejecutar directo)
-        ├── common/
-        │   ├── gw_loader.py     # Carga User Download
-        │   ├── funnel.py        # Embudo y métricas temporales
-        │   ├── pdf_theme.py     # Colores y estilos PDF FGE
-        │   └── text.py          # Normalización de texto
+    ├── reporte_triada.py
+    ├── reporte_organigrama.py
+    ├── reporte_estructura.py
+    ├── reporte_politicas.py
+    ├── reporte_errores_estructura.py
+    ├── generar_consolidado_organigrama.py
+    ├── generar_carga_masiva_gw.py
+    ├── generar_correccion_masiva_gw.py
+    ├── limpiar_outputs.py
+    └── fge_reporte/
+        ├── common/          # gw_loader, funnel, excel_theme
         ├── triada/
-        │   ├── rrhh_loader.py
-        │   ├── classifier.py
-        │   ├── matcher.py       # Fuzzy matching
-        │   ├── analyzer.py
-        │   ├── excel_reporter.py
-        │   └── pdf_reporter.py
-        └── organigrama/
-            ├── consolidado/     # Generación consolidado v4
-            ├── loader.py
-            ├── hierarchy.py
-            ├── email_parser.py
-            ├── email_classifier.py
-            ├── gw_join.py
-            ├── analyzer.py
-            ├── excel_reporter.py
-            └── pdf_reporter.py
+        ├── organigrama/
+        ├── estructura/
+        └── politicas/
+├── tests/
+│   └── fixtures/
+│       ├── generar_datos_ejemplo.py
+│       └── sample_inputs/   # generado localmente (no versionado)
 ```
 
-## Scripts de usuario vs. módulos internos
+## Scripts ejecutables
 
-| Ejecutar directamente | Importar desde código |
-|-----------------------|----------------------|
-| `src/report_triada.py` | `src.fge_reporte.triada.*` |
-| `src/report_organigrama.py` | `src.fge_reporte.organigrama.*` |
-| `src/generar_consolidado_organigrama.py` | `src.fge_reporte.organigrama.consolidado.*` |
-| `src/clean_output.py` | `src.fge_reporte.common.*` |
-| `src/generar_datos_ejemplo.py` | |
-
-## Entry points instalables (`pip install -e .`)
-
-| Comando | Equivalente |
-|---------|-------------|
-| `fiscalia-reporte` | `report_triada` (alias retrocompatible) |
-| `fiscalia-reporte-triada` | `report_triada` |
-| `fiscalia-reporte-organigrama` | `report_organigrama` |
-| `fiscalia-generar-consolidado-organigrama` | `generar_consolidado_organigrama` |
-| `fiscalia-clean-output` | `clean_output` |
-
-## Agregar un tercer reporte
-
-1. Crear subpaquete en `src/fge_reporte/<nuevo>/`
-2. Reutilizar `common/gw_loader.py`, `common/funnel.py`, `common/pdf_theme.py`
-3. Agregar `src/report_<nuevo>.py` como entry point
-4. Definir `outputs/<nuevo>/` en `config.py`
-5. Documentar en `docs/`
+| Script | Entry point |
+|--------|-------------|
+| `reporte_triada.py` | `fiscalia-reporte-triada` |
+| `reporte_organigrama.py` | `fiscalia-reporte-organigrama` |
+| `reporte_estructura.py` | `fiscalia-reporte-estructura` |
+| `reporte_politicas.py` | `fiscalia-reporte-politicas` |
+| `generar_consolidado_organigrama.py` | `fiscalia-generar-consolidado-organigrama` |
+| `generar_carga_masiva_gw.py` | `fiscalia-generar-carga-masiva-gw` |
+| `generar_correccion_masiva_gw.py` | `fiscalia-generar-correccion-masiva-gw` |
+| `limpiar_outputs.py` | `fiscalia-limpiar-outputs` |
+| `reporte_errores_estructura.py` | `fiscalia-reporte-errores-estructura` |

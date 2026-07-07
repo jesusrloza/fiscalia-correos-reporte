@@ -129,36 +129,53 @@ def generar_pdf(resumen, cobertura, periodos, ruta_salida: Path, fecha_ref: date
         "Este informe evalúa si las unidades del organigrama cuentan con un correo institucional propio del área "
         "(no nominal de titular o colaborador), si está verificado en Google Workspace y si registra uso real.",
         s["normal"]))
-    kpis = Table([[
-        [Paragraph(f"<b>{cobertura['total_unidades']}</b>", s["kpi_num"]), Paragraph("<b>UNIVERSO</b><br/>Unidades organigrama", s["kpi_label"])],
-        [Paragraph(f"<b>{cobertura['con_correo_area']}</b>", s["kpi_num"]), Paragraph(f"<b>CORREO DE ÁREA</b><br/>{cobertura['pct_correo_area']}%", s["kpi_label"])],
-        [Paragraph(f"<b>{m['con_acceso']}</b>", s["kpi_num"]), Paragraph(f"<b>CUENTAS ACTIVAS</b><br/>{m['pct_acceso']}%", s["kpi_label"])],
-    ]], colWidths=[160, 160, 160])
-    kpis.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), HexColor(theme.GRIS_TENUE)), ("ALIGN", (0, 0), (-1, -1), "CENTER")]))
-    elementos.extend([kpis, Spacer(1, 20)])
+    elementos.append(Spacer(1, 10))
+    elementos.extend([
+        theme.tabla_kpis_resumen([
+            (f"{cobertura['total_unidades']:,}", "<b>UNIVERSO</b><br/>Unidades organigrama"),
+            (f"{cobertura['con_correo_area']:,}", f"<b>CORREO DE ÁREA</b><br/>Cobertura: <b>{cobertura['pct_correo_area']}%</b>"),
+            (f"{m['con_acceso']:,}", f"<b>CUENTAS ACTIVAS</b><br/>Uso Real: <b>{m['pct_acceso']}%</b>"),
+        ], s),
+        Spacer(1, 20),
+        Paragraph("Métricas de Adopción por Nivel Jerárquico", s["h2"]),
+    ])
 
-    tabla = [[
+    header_cells = [
         Paragraph("Nivel", s["tabla_header"]),
         Paragraph("Universo", s["tabla_header"]),
-        Paragraph("Correo área", s["tabla_header"]),
+        Paragraph("Correo<br/>área", s["tabla_header"]),
         Paragraph("Cobertura", s["tabla_header"]),
-        Paragraph("Con acceso", s["tabla_header"]),
-    ]]
-    for key, name in [
+        Paragraph("Con<br/>Acceso", s["tabla_header"]),
+        Paragraph("Adopción<br/>/ Correo", s["tabla_header"]),
+        Paragraph("Adopción<br/>/ Universo", s["tabla_header"]),
+    ]
+    nivel_rows = [
         ("UR", "Unidad Responsable"), ("UE", "Unidad Ejecutora"),
-        ("UI", "Unidad Informante"), ("UF", "Unidad Final"), ("General", "Total"),
-    ]:
+        ("UI", "Unidad Informante"), ("UF", "Unidad Final"), ("General", "Total General"),
+    ]
+    data_rows = []
+    total_idx = None
+    for key, name in nivel_rows:
         if key not in resumen:
             continue
         rm = resumen[key]
-        tabla.append([
-            Paragraph(name, s["tabla"]),
-            Paragraph(str(rm["total"]), s["tabla_center"]),
-            Paragraph(str(rm["con_correo"]), s["tabla_center"]),
+        is_total = key == "General"
+        if is_total:
+            total_idx = len(data_rows) + 1
+        data_rows.append([
+            Paragraph(f"<b>{name}</b>", s["tabla_bold"]) if is_total else Paragraph(name, s["tabla"]),
+            Paragraph(f"{rm['total']:,}", s["tabla_center"]),
+            Paragraph(f"{rm['con_correo']:,}", s["tabla_center"]),
             Paragraph(f"{rm['pct_correo']}%", s["tabla_center"]),
-            Paragraph(str(rm["con_acceso"]), s["tabla_center"]),
+            Paragraph(f"{rm['con_acceso']:,}", s["tabla_center"]),
+            Paragraph(f"{rm['pct_acceso_de_correo']}%", s["tabla_center"]),
+            Paragraph(f"{rm['pct_acceso']}%", s["tabla_center"]),
         ])
-    elementos.append(Table(tabla, colWidths=[140, 70, 70, 70, 70]))
+    elementos.append(theme.tabla_metricas_adopcion(
+        header_cells, data_rows, s,
+        col_widths=[118, 54, 54, 50, 54, 68, 68],
+        total_row_index=total_idx,
+    ))
     elementos.append(PageBreak())
 
     elementos.append(Paragraph("Embudo y Brecha de Correo de Área", s["h1"]))

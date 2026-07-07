@@ -1,0 +1,21 @@
+{
+  "puestos": [
+    { "puesto": "ASESOR", "incluir": true },
+    { "puesto": "CONTRALOR", "incluir": true },
+    { "puesto": "COORDINADOR GENERAL", "incluir": true },
+    { "puesto": "DIRECTOR DE ÁREA", "incluir": true },
+    { "puesto": "DIRECTOR GENERAL", "incluir": true },
+    { "puesto": "ENLACE ADMINISTRATIVO", "incluir": false },
+    { "puesto": "FISCAL ESPECIALIZADO", "incluir": true },
+    { "puesto": "FISCAL GENERAL", "incluir": true },
+    { "puesto": "FISCAL REGIONAL", "incluir": true },
+    { "puesto": "JEFE DE DEPARTAMENTO", "incluir": false },
+    { "puesto": "SECRETARIA TÉCNICA", "incluir": true },
+    { "puesto": "SECRETARIO AUXILIAR", "incluir": true },
+    { "puesto": "SECRETARIO PARTICULAR", "incluir": true },
+    { "puesto": "SUBCOORDINADOR", "incluir": true },
+    { "puesto": "SUBDIRECTOR ESPECIALIZADO", "incluir": true },
+    { "puesto": "SUBDIRECTOR", "incluir": true },
+    { "puesto": "VICEFISCAL", "incluir": true }
+  ]
+}

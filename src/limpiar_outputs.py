@@ -8,8 +8,17 @@ from config import OUTPUTS_DIR
 
 GITKEEP = ".gitkeep"
 
+SUBDIRS = (
+    "triada",
+    "organigrama",
+    "estructura",
+    "estructura/duplicados",
+    "politicas",
+    "intermedios/organigrama",
+)
 
-def clean_outputs() -> int:
+
+def limpiar_outputs() -> int:
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     removed = 0
 
@@ -26,9 +35,10 @@ def clean_outputs() -> int:
             except OSError:
                 pass
 
-    for sub in ("triada", "organigrama"):
-        (OUTPUTS_DIR / sub).mkdir(exist_ok=True)
-        gitkeep = OUTPUTS_DIR / sub / GITKEEP
+    for sub in SUBDIRS:
+        d = OUTPUTS_DIR / sub
+        d.mkdir(parents=True, exist_ok=True)
+        gitkeep = d / GITKEEP
         if not gitkeep.exists():
             gitkeep.touch()
 
@@ -41,7 +51,7 @@ def clean_outputs() -> int:
 
 def main() -> None:
     print(f"Limpiando {OUTPUTS_DIR}...")
-    count = clean_outputs()
+    count = limpiar_outputs()
     print(f"Listo. {count} archivo(s) eliminado(s)." if count else "No había archivos que eliminar.")
 
 

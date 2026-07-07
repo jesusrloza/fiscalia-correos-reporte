@@ -1,0 +1,30 @@
+{
+  "reglas": [
+    {
+      "id": "prof_especializado_con_correo",
+      "descripcion": "Profesional especializado no debe tener correo institucional",
+      "activa": true,
+      "severidad": "alta",
+      "categorias_excluidas": [3]
+    },
+    {
+      "id": "max_un_correo_nominal",
+      "descripcion": "Empleado no puede tener más de un correo nominal",
+      "activa": true,
+      "severidad": "media"
+    },
+    {
+      "id": "max_un_correo_area_por_unidad",
+      "descripcion": "Una unidad no debe tener más de un correo de área",
+      "activa": true,
+      "severidad": "media"
+    },
+    {
+      "id": "titular_requiere_area_y_nominal",
+      "descripcion": "Titular debe tener correo de área y nominal",
+      "activa": true,
+      "severidad": "alta",
+      "puestos": ["FISCAL ESPECIALIZADO", "DIRECTOR GENERAL", "FISCAL REGIONAL", "VICEFISCAL"]
+    }
+  ]
+}

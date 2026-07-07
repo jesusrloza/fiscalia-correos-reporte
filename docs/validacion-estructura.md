@@ -65,10 +65,10 @@ Cada hallazgo incluye:
 
 ## Flujo operativo
 
-1. Actualizar Excel de estructura y/o User Download en `inputs/`.
+1. Actualizar insumos en `inputs/{organigrama,google_workspace}/`.
 2. Ejecutar `reporte_errores_estructura.py` y corregir errores de calidad (`error` / `warning`).
 3. (Opcional) Ejecutar `reporte_errores_estructura.py --google` para revisar propuestas sin cuenta en GW.
 4. Regenerar consolidado: `generar_consolidado_organigrama.py`.
-5. Ejecutar reporte organigrama: `report_organigrama.py`.
+5. Ejecutar reporte organigrama: `reporte_organigrama.py`.
 
 Ver también [consolidado-organigrama.md](consolidado-organigrama.md).

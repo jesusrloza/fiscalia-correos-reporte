@@ -119,7 +119,7 @@ class TestAuditarDuplicadoColumnas(unittest.TestCase):
         self.assertEqual(hallazgos[0]["codigo"], "correo_duplicado_columnas")
 
 
-ESTRUCTURA_INPUTS = ROOT / "inputs/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
+ESTRUCTURA_INPUTS = ROOT / "inputs/organigrama/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 ESTRUCTURA_TMP = (
     ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 )

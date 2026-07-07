@@ -1,4 +1,12 @@
-"""Genera datos de ejemplo realistas para pruebas del sistema."""
+"""Genera datos de ejemplo realistas para pruebas locales del sistema.
+
+Uso:
+    python tests/fixtures/generar_datos_ejemplo.py
+    python tests/fixtures/generar_datos_ejemplo.py --dest inputs
+
+Por defecto escribe en tests/fixtures/sample_inputs/ (no pisa inputs/ operativos).
+"""
+import argparse
 import random
 import sys
 from datetime import datetime, timedelta
@@ -7,17 +15,33 @@ from pathlib import Path
 import pandas as pd
 from openpyxl import Workbook
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_DEST = Path(__file__).resolve().parent / "sample_inputs"
 
-from config import INPUTS_DIR
+sys.path.insert(0, str(REPO_ROOT))
 
 random.seed(42)
 
 
-def main() -> None:
-    INPUTS_DIR.mkdir(parents=True, exist_ok=True)
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Genera RRHH y User Download de ejemplo.")
+    parser.add_argument(
+        "--dest",
+        type=Path,
+        default=DEFAULT_DEST,
+        help="Directorio raíz de salida (default: tests/fixtures/sample_inputs/)",
+    )
+    return parser.parse_args()
 
-    # --- Datos de ejemplo RRHH ---
+
+def main() -> None:
+    args = _parse_args()
+    dest = args.dest.resolve()
+    rrhh_dir = dest / "rrhh"
+    gw_dir = dest / "google_workspace"
+    rrhh_dir.mkdir(parents=True, exist_ok=True)
+    gw_dir.mkdir(parents=True, exist_ok=True)
+
     nombres = [
         "ABELINO GOCHI GABRIEL", "ADOLFO GAONA OROZCO", "GERARDO GUERRERO CONTRERAS",
         "GUSTAVO OROZCO PEREZ", "JESUS MANUEL MARTINEZ ESPITIA",
@@ -39,7 +63,6 @@ def main() -> None:
         "RAUL ALEJANDRO ZAMORA ACOSTA", "MARIA FERNANDA VILLA LOZANO",
         "SERGIO IVAN PEREZ CARDENAS", "ALICIA DANIELA QUINTERO BRAVO",
         "JORGE ARTURO MIRANDA GALLEGOS",
-        # Directivos (deben ser excluidos)
         "RAMON VILLALOBOS DIRECTOR GENERAL", "JULIA COORDINADORA MARTINEZ",
     ]
 
@@ -50,12 +73,11 @@ def main() -> None:
         'AGENTE DEL MINISTERIO PÚBLICO "B"', 'AGENTE DEL MINISTERIO PÚBLICO "C"',
     ]
     puestos_excl = ["COORDINADOR DE PDI", "DIRECTOR DE PERITOS"]
-
     regiones = ["Morelia", "Uruapan", "Lázaro Cárdenas", "Zamora", "Zitácuaro"]
 
     registros = []
     for i, nombre in enumerate(nombres):
-        if i >= len(nombres) - 2:  # directivos
+        if i >= len(nombres) - 2:
             puesto = puestos_excl[i - (len(nombres) - 2)]
         else:
             puesto = random.choice(puestos_triada)
@@ -64,8 +86,8 @@ def main() -> None:
             "Región": random.choice(regiones),
             "Área": "Coordinación de Policía de Investigación" if "POLIC" in puesto else "Servicios Periciales",
             "Nombre": nombre,
-            "CURP": f"{nombre[:4].upper()}{random.randint(700000,990000)}HMNCBB{random.randint(10,99):02d}",
-            "telefono": f"443{random.randint(1000000,9999999)}",
+            "CURP": f"{nombre[:4].upper()}{random.randint(700000, 990000)}HMNCBB{random.randint(10, 99):02d}",
+            "telefono": f"443{random.randint(1000000, 9999999)}",
             "Puesto": puesto,
             "Es titular": random.choice(["Sí", "No"]),
             "Estatus": "Activo" if i < len(nombres) - 3 else random.choice(["Activo", "Inactivo"]),
@@ -75,7 +97,6 @@ def main() -> None:
 
     df_rrhh = pd.DataFrame(registros)
 
-    # Escribir con 6 filas de encabezado (como el archivo real)
     wb = Workbook()
     ws = wb.active
     ws.title = "Personal"
@@ -87,13 +108,14 @@ def main() -> None:
     for i, (_, row) in enumerate(df_rrhh.iterrows(), 8):
         for j, val in enumerate(row, 1):
             ws.cell(row=i, column=j, value=val)
-    wb.save(INPUTS_DIR / "rrhh.xlsx")
-    print(f"rrhh.xlsx: {len(df_rrhh)} registros")
 
-    # --- Datos de ejemplo User Download ---
+    ruta_rrhh = rrhh_dir / "UsuariosActivos RH.xlsx"
+    wb.save(ruta_rrhh)
+    print(f"{ruta_rrhh.relative_to(REPO_ROOT)}: {len(df_rrhh)} registros")
+
     gw_registros = []
     hoy = datetime(2026, 6, 23)
-    for i, nombre in enumerate(nombres[:-2]):  # excluir directivos
+    for i, nombre in enumerate(nombres[:-2]):
         partes = nombre.split()
         if len(partes) >= 3:
             first_name = partes[0]
@@ -114,24 +136,19 @@ def main() -> None:
         if i < 5:
             last_sign_in = "Never logged in"
         elif i < 10:
-            dias = random.randint(0, 6)
-            fecha = hoy - timedelta(days=dias)
+            fecha = hoy - timedelta(days=random.randint(0, 6))
             last_sign_in = fecha.strftime("%Y/%m/%d %H:%M:%S")
         elif i < 18:
-            dias = random.randint(8, 29)
-            fecha = hoy - timedelta(days=dias)
+            fecha = hoy - timedelta(days=random.randint(8, 29))
             last_sign_in = fecha.strftime("%Y/%m/%d %H:%M:%S")
         elif i < 25:
-            dias = random.randint(31, 179)
-            fecha = hoy - timedelta(days=dias)
+            fecha = hoy - timedelta(days=random.randint(31, 179))
             last_sign_in = fecha.strftime("%Y/%m/%d %H:%M:%S")
         elif i < 30:
-            dias = random.randint(181, 364)
-            fecha = hoy - timedelta(days=dias)
+            fecha = hoy - timedelta(days=random.randint(181, 364))
             last_sign_in = fecha.strftime("%Y/%m/%d %H:%M:%S")
         else:
-            dias = random.randint(366, 800)
-            fecha = hoy - timedelta(days=dias)
+            fecha = hoy - timedelta(days=random.randint(366, 800))
             last_sign_in = fecha.strftime("%Y/%m/%d %H:%M:%S")
 
         email_base = first_name[0].lower() + last_name.split()[0].lower() if last_name else first_name.lower()
@@ -145,10 +162,10 @@ def main() -> None:
             "Last Sign In [READ ONLY]": last_sign_in,
         })
 
-    df_gw = pd.DataFrame(gw_registros)
-    df_gw.to_csv(INPUTS_DIR / "user_download.csv", index=False)
-    print(f"user_download.csv: {len(df_gw)} registros")
-    print(f"\nDatos de ejemplo generados en {INPUTS_DIR}/")
+    ruta_gw = gw_dir / "User_Download_ejemplo.csv"
+    pd.DataFrame(gw_registros).to_csv(ruta_gw, index=False)
+    print(f"{ruta_gw.relative_to(REPO_ROOT)}: {len(gw_registros)} registros")
+    print(f"\nDatos de ejemplo generados en {dest.relative_to(REPO_ROOT)}/")
 
 
 if __name__ == "__main__":

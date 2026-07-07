@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fiscalia-correos-reporte"
-version = "2.0.0"
+version = "2.1.0"
 description = "Sistema de reporteo de adopción de correos institucionales – Fiscalía General del Estado de Michoacán"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -22,12 +22,16 @@ dependencies = [
 ]
 
 [project.scripts]
-fiscalia-reporte = "src.report_triada:main"
-fiscalia-reporte-triada = "src.report_triada:main"
-fiscalia-reporte-organigrama = "src.report_organigrama:main"
-fiscalia-generar-consolidado-organigrama = "src.generar_consolidado_organigrama:main"
+fiscalia-reporte = "src.reporte_triada:main"
+fiscalia-reporte-triada = "src.reporte_triada:main"
+fiscalia-reporte-organigrama = "src.reporte_organigrama:main"
+fiscalia-reporte-estructura = "src.reporte_estructura:main"
+fiscalia-reporte-politicas = "src.reporte_politicas:main"
 fiscalia-reporte-errores-estructura = "src.reporte_errores_estructura:main"
-fiscalia-clean-output = "src.clean_output:main"
+fiscalia-generar-consolidado-organigrama = "src.generar_consolidado_organigrama:main"
+fiscalia-generar-carga-masiva-gw = "src.generar_carga_masiva_gw:main"
+fiscalia-generar-correccion-masiva-gw = "src.generar_correccion_masiva_gw:main"
+fiscalia-limpiar-outputs = "src.limpiar_outputs:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

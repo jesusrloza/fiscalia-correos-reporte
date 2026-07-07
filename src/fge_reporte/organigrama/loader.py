@@ -2,7 +2,7 @@
 import pandas as pd
 from pathlib import Path
 
-from config import INPUTS_GENERATED_DIR, ORGANIGRAMA_NIVEL
+from config import OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR, ORGANIGRAMA_NIVEL
 from src.fge_reporte.common.gw_loader import detectar_archivo_organigrama
 from src.fge_reporte.organigrama.hierarchy import enriquecer_unidades, es_unidad_valida
 
@@ -59,7 +59,7 @@ def cargar_organigrama(
     header_row: int,
     nivel: str | None = None,
 ) -> pd.DataFrame:
-    ruta = detectar_archivo_organigrama(inputs_dir, archivo, INPUTS_GENERATED_DIR)
+    ruta = detectar_archivo_organigrama(inputs_dir, archivo, OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR)
     print(f"  -> Organigrama: {ruta.name}")
 
     df = pd.read_excel(ruta, header=header_row, engine="openpyxl")

@@ -8,7 +8,7 @@ from datetime import datetime
 
 from reportlab.lib.colors import HexColor
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.platypus import Image
+from reportlab.platypus import Image, Paragraph, Table, TableStyle
 from reportlab.pdfgen import canvas
 
 AZUL_FGE = "#1F4E79"
@@ -87,6 +87,53 @@ def crear_estilos_pdf(estilos_base):
             fontSize=7, leading=9, textColor=HexColor("#FFFFFF"), alignment=1,
         ),
     }
+
+
+def tabla_kpis_resumen(celdas_kpi: list, styles: dict, col_widths: list | None = None) -> Table:
+    """Tres cajas KPI con borde azul (estilo triada/organigrama)."""
+    col_widths = col_widths or [160, 160, 160]
+    data = [[
+        [Paragraph(f"<b>{num}</b>", styles["kpi_num"]), Paragraph(label, styles["kpi_label"])]
+        for num, label in celdas_kpi
+    ]]
+    t = Table(data, colWidths=col_widths, rowHeights=[55])
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), HexColor(GRIS_TENUE)),
+        ("BOX", (0, 0), (0, 0), 1, HexColor(AZUL_CLARO)),
+        ("BOX", (1, 0), (1, 0), 1, HexColor(AZUL_CLARO)),
+        ("BOX", (2, 0), (2, 0), 1, HexColor(AZUL_CLARO)),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+    ]))
+    return t
+
+
+def tabla_metricas_adopcion(
+    header_cells: list,
+    data_rows: list[list],
+    styles: dict,
+    col_widths: list,
+    total_row_index: int | None = None,
+) -> Table:
+    """Tabla de métricas con header azul, grid y fila total resaltada."""
+    summary_data = [header_cells] + data_rows
+    row_heights = [30] + [None] * len(data_rows)
+    t = Table(summary_data, colWidths=col_widths, rowHeights=row_heights)
+    style_cmds = [
+        ("BACKGROUND", (0, 0), (-1, 0), HexColor(AZUL_FGE)),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#CCCCCC")),
+    ]
+    if total_row_index is not None and total_row_index > 0:
+        style_cmds.extend([
+            ("ROWBACKGROUNDS", (0, 1), (-1, total_row_index - 1), [HexColor(GRIS_TENUE), HexColor("#FFFFFF")]),
+            ("BACKGROUND", (0, total_row_index), (-1, total_row_index), HexColor(GRIS_TENUE)),
+            ("LINEABOVE", (0, total_row_index), (-1, total_row_index), 1, HexColor(AZUL_FGE)),
+        ])
+    else:
+        style_cmds.append(("ROWBACKGROUNDS", (0, 1), (-1, -1), [HexColor(GRIS_TENUE), HexColor("#FFFFFF")]))
+    t.setStyle(TableStyle(style_cmds))
+    return t
 
 
 def make_numbered_canvas(header_right: str):

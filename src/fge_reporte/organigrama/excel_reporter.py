@@ -2,44 +2,18 @@
 import pandas as pd
 from pathlib import Path
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.utils import get_column_letter
-from src.fge_reporte.organigrama.hierarchy import etiqueta_ambito_nivel
+from openpyxl.styles import Font
 
-_COLOR_AZUL_FGE = "1F4E79"
-_COLOR_AZUL_CLARO = "2E75B6"
-_COLOR_GRIS_LIGHT = "F9FBFD"
-_COLOR_TOTAL_FILL = "E8EEF5"
-_FONT_HEADER = Font(name="Arial", size=11, bold=True, color="FFFFFF")
-_FONT_CELL = Font(name="Arial", size=10)
-_FONT_TOTAL = Font(name="Arial", size=10, bold=True)
-_FILL_HEADER = PatternFill(start_color=_COLOR_AZUL_FGE, end_color=_COLOR_AZUL_FGE, fill_type="solid")
-_FILL_ZEBRA = PatternFill(start_color=_COLOR_GRIS_LIGHT, end_color=_COLOR_GRIS_LIGHT, fill_type="solid")
-_FILL_TOTAL = PatternFill(start_color=_COLOR_TOTAL_FILL, end_color=_COLOR_TOTAL_FILL, fill_type="solid")
-_BORDER_THIN = Border(
-    left=Side(style="thin", color="D9D9D9"), right=Side(style="thin", color="D9D9D9"),
-    top=Side(style="thin", color="D9D9D9"), bottom=Side(style="thin", color="D9D9D9"),
+from src.fge_reporte.common.excel_theme import (
+    COLOR_AZUL_FGE,
+    FONT_CELL,
+    FONT_HEADER,
+    FONT_TITLE,
+    FILL_HEADER,
+    escribir_df,
 )
-
-
-def _escribir_df(ws, df: pd.DataFrame, tab_color: str = _COLOR_AZUL_CLARO):
-    ws.sheet_properties.tabColor = tab_color
-    for col_idx, col_name in enumerate(df.columns, 1):
-        cell = ws.cell(row=1, column=col_idx, value=col_name)
-        cell.font = _FONT_HEADER
-        cell.fill = _FILL_HEADER
-        cell.alignment = Alignment(horizontal="center", vertical="center")
-        cell.border = _BORDER_THIN
-    for row_idx, (_, row) in enumerate(df.iterrows(), 2):
-        for col_idx, val in enumerate(row, 1):
-            cell = ws.cell(row=row_idx, column=col_idx, value="" if pd.isna(val) else val)
-            cell.font = _FONT_CELL
-            cell.border = _BORDER_THIN
-            if row_idx % 2 == 1:
-                cell.fill = _FILL_ZEBRA
-    for col in ws.columns:
-        letter = get_column_letter(col[0].column)
-        ws.column_dimensions[letter].width = min(max(len(str(c.value or "")) for c in col) + 4, 45)
+from src.fge_reporte.organigrama.hierarchy import etiqueta_ambito_nivel
+from src.fge_reporte.organigrama.brechas import enriquecer_sin_correo_area
 
 
 def generar_excel_clasificados(
@@ -50,14 +24,14 @@ def generar_excel_clasificados(
     wb = Workbook()
     ws1 = wb.active
     ws1.title = "PorUnidad"
-    _escribir_df(ws1, df_por_unidad)
+    escribir_df(ws1, df_por_unidad)
 
     ws2 = wb.create_sheet("PorCorreo")
-    _escribir_df(ws2, df_por_correo)
+    escribir_df(ws2, df_por_correo)
 
     dudosos = df_por_correo[df_por_correo["clasificacion"] == "dudoso"]
     ws3 = wb.create_sheet("Dudosos")
-    _escribir_df(ws3, dudosos if not dudosos.empty else pd.DataFrame(columns=df_por_correo.columns), "FFC000")
+    escribir_df(ws3, dudosos if not dudosos.empty else pd.DataFrame(columns=df_por_correo.columns), "FFC000")
 
     wb.save(ruta_salida)
     print(f"  -> Excel clasificados: {ruta_salida.name}")
@@ -80,7 +54,7 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
     wb = Workbook()
     ws = wb.active
     ws.title = "Cruce Completo"
-    _escribir_df(ws, export[cols].rename(columns={
+    escribir_df(ws, export[cols].rename(columns={
         "unidad_responsable": "Unidad Responsable",
         "unidad_ejecutora": "Unidad Ejecutora",
         "unidad_informante": "Unidad Informante",
@@ -107,7 +81,7 @@ def generar_excel_analisis(resumen: dict, cobertura: dict, periodos, ruta_salida
     ws = wb.active
     ws.title = "Resumen"
     ws["A1"] = "Diagnóstico de Correos por Estructura Orgánica"
-    ws["A1"].font = Font(name="Arial", size=15, bold=True, color=_COLOR_AZUL_FGE)
+    ws["A1"].font = FONT_TITLE
     ws["A2"] = f"Fecha: {fecha_ref.strftime('%d/%m/%Y %H:%M')}"
     ws["A3"] = f"Ámbito: {etiqueta_ambito_nivel(nivel_config)}"
     ws["A4"] = "Indicadores de cobertura con correo de área"
@@ -121,8 +95,8 @@ def generar_excel_analisis(resumen: dict, cobertura: dict, periodos, ruta_salida
     ws["A11"] = "Embudo por nivel jerárquico"
     headers = ["Grupo", "Universo", "Con correo área en GW", "Cobertura %", "Con acceso", "Adopción %"]
     for i, h in enumerate(headers, 1):
-        ws.cell(row=12, column=i, value=h).font = _FONT_HEADER
-        ws.cell(row=12, column=i).fill = _FILL_HEADER
+        ws.cell(row=12, column=i, value=h).font = FONT_HEADER
+        ws.cell(row=12, column=i).fill = FILL_HEADER
 
     row = 13
     for key, label in [
@@ -135,7 +109,7 @@ def generar_excel_analisis(resumen: dict, cobertura: dict, periodos, ruta_salida
         vals = [label, m["total"], m["con_correo"], m["pct_correo"] / 100, m["con_acceso"], m["pct_acceso_de_correo"] / 100]
         for c, v in enumerate(vals, 1):
             cell = ws.cell(row=row, column=c, value=v)
-            cell.font = _FONT_CELL
+            cell.font = FONT_CELL
             if c in (4, 6):
                 cell.number_format = "0.0%"
         row += 1
@@ -145,34 +119,56 @@ def generar_excel_analisis(resumen: dict, cobertura: dict, periodos, ruta_salida
     return ruta_salida
 
 
-def generar_excel_brechas(df: pd.DataFrame, ruta_sin_area: Path, ruta_sin_acceso: Path):
-    sin_area = df[~df["tiene_correo_area"] | df["solo_nominal"]][[
+def generar_excel_brechas(
+    df: pd.DataFrame,
+    ruta_sin_area: Path,
+    ruta_sin_acceso: Path,
+    df_gw: pd.DataFrame | None = None,
+):
+    sin_area_base = df[~df["tiene_correo_area"] | df["solo_nominal"]][[
         "unidad_responsable", "unidad_efectiva", "nivel", "correos_raw", "correos_nominal", "nombres_nominales"
     ]]
-    wb1 = Workbook()
-    ws1 = wb1.active
-    ws1.title = "Sin Correo de Área"
-    _escribir_df(ws1, sin_area.rename(columns={
+    if df_gw is not None and not sin_area_base.empty:
+        sin_area = enriquecer_sin_correo_area(sin_area_base, df_gw)
+    else:
+        sin_area = sin_area_base
+
+    cols_sin = {
         "unidad_responsable": "Unidad Responsable",
         "unidad_efectiva": "Unidad Efectiva",
         "nivel": "Nivel",
         "correos_raw": "Correos en consolidado",
         "correos_nominal": "Correos nominales detectados",
         "nombres_nominales": "Nombres en Google Workspace",
-    }), "C00000")
+        "correo_propuesto": "Correo propuesto",
+        "org_unit_path_sugerido": "Org Unit Path sugerido",
+        "titular_rrhh": "Titular RRHH",
+        "accion_sugerida": "Acción sugerida",
+        "estado_gw": "Estado GW",
+    }
+    export_sin = sin_area.rename(columns={k: v for k, v in cols_sin.items() if k in sin_area.columns})
+    export_sin = export_sin[[c for c in cols_sin.values() if c in export_sin.columns]]
+
+    wb1 = Workbook()
+    ws1 = wb1.active
+    ws1.title = "Sin Correo de Área"
+    escribir_df(ws1, export_sin, "C00000")
     wb1.save(ruta_sin_area)
 
-    sin_acceso = df[df["tiene_correo_area"] & df["en_gw"] & ~df["ha_accedido"]][[
-        "unidad_responsable", "unidad_efectiva", "correo_area_referencia", "nivel"
-    ]]
-    wb2 = Workbook()
-    ws2 = wb2.active
-    ws2.title = "Correo Área Sin Acceso"
-    _escribir_df(ws2, sin_acceso.rename(columns={
+    cols_acceso = ["unidad_responsable", "unidad_efectiva", "correo_area_referencia", "nivel"]
+    if "last_sign_in" in df.columns:
+        cols_acceso.append("last_sign_in")
+    sin_acceso = df[df["tiene_correo_area"] & df["en_gw"] & ~df["ha_accedido"]][cols_acceso]
+    rename_acceso = {
         "unidad_responsable": "Unidad Responsable",
         "unidad_efectiva": "Unidad Efectiva",
         "correo_area_referencia": "Correo de Área",
         "nivel": "Nivel",
-    }), "ED7D31")
+        "last_sign_in": "Último acceso GW",
+    }
+    wb2 = Workbook()
+    ws2 = wb2.active
+    ws2.title = "Correo Área Sin Acceso"
+    escribir_df(ws2, sin_acceso.rename(columns=rename_acceso), "ED7D31")
     wb2.save(ruta_sin_acceso)
     print(f"  -> Excel brechas: {ruta_sin_area.name}, {ruta_sin_acceso.name}")

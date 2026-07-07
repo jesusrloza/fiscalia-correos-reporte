@@ -7,13 +7,21 @@ from datetime import datetime
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import (
-    INPUTS_DIR, OUTPUTS_ORGANIGRAMA_DIR, ORGANIGRAMA_FILE, USER_DOWNLOAD_FILE,
+    INPUTS_DIR, OUTPUTS_ORGANIGRAMA_DIR, OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR,
+    ORGANIGRAMA_FILE, USER_DOWNLOAD_FILE, ESTRUCTURA_FILE,
     ORGANIGRAMA_HEADER_ROW, ORGANIGRAMA_NIVEL, NIVELES_ORGANIGRAMA, PERIODOS_ACCESO, FECHA_REFERENCIA,
     NOMBRE_EXCEL_CRUCE_ORGANIGRAMA, NOMBRE_EXCEL_CLASIFICADOS,
     NOMBRE_EXCEL_ANALISIS_ORGANIGRAMA, NOMBRE_EXCEL_SIN_CORREO_AREA,
     NOMBRE_EXCEL_CORREO_SIN_ACCESO, nombre_pdf_organigrama,
 )
-from src.fge_reporte.common.gw_loader import cargar_user_download, preparar_nombres_user_download
+from src.fge_reporte.common.gw_loader import (
+    cargar_user_download,
+    consolidado_organigrama_disponible,
+    detectar_archivo_estructura,
+    detectar_user_download,
+    preparar_nombres_user_download,
+)
+from src.generar_consolidado_organigrama import ejecutar_generacion_consolidado
 from src.fge_reporte.organigrama.hierarchy import filtrar_universo_nivel
 from src.fge_reporte.organigrama.loader import cargar_organigrama
 from src.fge_reporte.organigrama.email_parser import expandir_correos
@@ -52,11 +60,49 @@ def _imprimir_sanity_clasificacion(df_correos, df_por_unidad):
     print(f"  -> Unidades con correo de área: {df_por_unidad['tiene_correo_area'].sum()} ({pct_area}%)")
 
 
+def _asegurar_consolidado_organigrama(sin_regenerar: bool = False) -> None:
+    if ORGANIGRAMA_FILE:
+        return
+    if consolidado_organigrama_disponible():
+        return
+
+    if sin_regenerar:
+        raise FileNotFoundError(
+            f"No hay consolidado v4 en {OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR}. "
+            "Ejecute generar_consolidado_organigrama.py o omita --sin-regenerar-consolidado."
+        )
+
+    faltantes: list[str] = []
+    try:
+        detectar_archivo_estructura(INPUTS_DIR, ESTRUCTURA_FILE)
+    except FileNotFoundError:
+        faltantes.append("inputs/organigrama/ (Excel estructura V2 FGE-DGTIPE-...)")
+    try:
+        detectar_user_download(INPUTS_DIR, USER_DOWNLOAD_FILE)
+    except FileNotFoundError:
+        faltantes.append("inputs/google_workspace/ (User Download)")
+
+    if faltantes:
+        raise FileNotFoundError(
+            "No se puede regenerar el consolidado; faltan insumos:\n  - "
+            + "\n  - ".join(faltantes)
+            + "\nEjecute: python src/generar_consolidado_organigrama.py"
+        )
+
+    print("\n[Preflight] Regenerando consolidado v4...")
+    stats = ejecutar_generacion_consolidado(verbose=True)
+    if not stats.get("completo", True):
+        print("[AVISO] El consolidado generado puede estar incompleto. Revise la estructura.")
+    print("[Preflight] Consolidado listo.\n")
+
+
 def ejecutar_pipeline(
     solo_carga: bool = False,
     solo_clasificacion: bool = False,
     sin_pdf: bool = False,
     nivel: str | None = None,
+    debug: bool = False,
+    sin_regenerar_consolidado: bool = False,
 ):
     nivel = (nivel or ORGANIGRAMA_NIVEL).upper()
     fecha_ref = FECHA_REFERENCIA or datetime.now()
@@ -68,14 +114,19 @@ def ejecutar_pipeline(
     print("=" * 60)
 
     OUTPUTS_ORGANIGRAMA_DIR.mkdir(parents=True, exist_ok=True)
-    debug_dir = OUTPUTS_ORGANIGRAMA_DIR / "_debug"
-    debug_dir.mkdir(exist_ok=True)
+
+    _asegurar_consolidado_organigrama(sin_regenerar=sin_regenerar_consolidado)
 
     print("\n[Carga] Cargando organigrama...")
     df_unidades = cargar_organigrama(INPUTS_DIR, ORGANIGRAMA_FILE, ORGANIGRAMA_HEADER_ROW, nivel=nivel)
     df_correos = expandir_correos(df_unidades)
     _imprimir_sanity_carga(df_unidades, df_correos, nivel)
-    df_unidades.to_csv(debug_dir / "unidades_efectivas.csv", index=False, encoding="utf-8-sig")
+    if debug:
+        OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR.mkdir(parents=True, exist_ok=True)
+        df_unidades.to_csv(
+            OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR / "unidades_efectivas.csv",
+            index=False, encoding="utf-8-sig",
+        )
 
     if solo_carga:
         print("\n[OK] Modo --solo-carga completado")
@@ -121,6 +172,7 @@ def ejecutar_pipeline(
         df_analisis_u,
         OUTPUTS_ORGANIGRAMA_DIR / NOMBRE_EXCEL_SIN_CORREO_AREA,
         OUTPUTS_ORGANIGRAMA_DIR / NOMBRE_EXCEL_CORREO_SIN_ACCESO,
+        df_gw=df_gw,
     )
 
     if not sin_pdf:
@@ -141,14 +193,27 @@ def main():
     parser.add_argument("--solo-carga", action="store_true", help="Solo cargar y validar organigrama")
     parser.add_argument("--solo-clasificacion", action="store_true", help="Hasta clasificación de correos")
     parser.add_argument("--sin-pdf", action="store_true", help="Generar Excel sin PDF")
+    parser.add_argument("--debug", action="store_true", help="Exportar CSV debug a outputs/intermedios/")
     parser.add_argument(
         "--nivel",
         choices=NIVELES_ORGANIGRAMA,
         default=None,
         help=f"Nivel de unidad efectiva (default: {ORGANIGRAMA_NIVEL})",
     )
+    parser.add_argument(
+        "--sin-regenerar-consolidado",
+        action="store_true",
+        help="No regenerar consolidado v4 si falta en outputs/intermedios/organigrama/",
+    )
     args = parser.parse_args()
-    ejecutar_pipeline(args.solo_carga, args.solo_clasificacion, args.sin_pdf, nivel=args.nivel)
+    ejecutar_pipeline(
+        args.solo_carga,
+        args.solo_clasificacion,
+        args.sin_pdf,
+        nivel=args.nivel,
+        debug=args.debug,
+        sin_regenerar_consolidado=args.sin_regenerar_consolidado,
+    )
 
 
 if __name__ == "__main__":
