@@ -33,6 +33,7 @@ from src.fge_reporte.organigrama.analyzer import (
     preparar_unidades_para_embudo,
 )
 from src.fge_reporte.organigrama.consolidado.runner import ejecutar_generacion_consolidado
+from src.fge_reporte.organigrama.consolidado_v5.runner import ejecutar_generacion_v5
 from src.fge_reporte.organigrama.email_classifier import agregar_por_unidad, clasificar_correos
 from src.fge_reporte.organigrama.email_parser import expandir_correos
 from src.fge_reporte.organigrama.excel_reporter import (
@@ -158,6 +159,12 @@ def run_consolidado_organigrama(ctx: RunContext) -> list[Path]:
     if stats.get("salida"):
         paths.append(ctx.registrar(Path(stats["salida"])))
     return paths
+
+
+def run_consolidado_organigrama_v5(ctx: RunContext) -> list[Path]:
+    stats = ejecutar_generacion_v5(verbose=ctx.verbose, df_gw=ctx.data.google_workspace())
+    ruta = Path(stats["salida"])
+    return [ctx.registrar(ruta)]
 
 
 def run_triada_resumen(ctx: RunContext) -> list[Path]:
@@ -342,6 +349,7 @@ def run_unidades_efectivas_debug(ctx: RunContext) -> list[Path]:
 
 HANDLERS = {
     "consolidado_organigrama": run_consolidado_organigrama,
+    "consolidado_organigrama_v5": run_consolidado_organigrama_v5,
     "triada_resumen": run_triada_resumen,
     "triada_cruce": run_triada_cruce,
     "triada_cruce_dudoso": run_triada_cruce_dudoso,

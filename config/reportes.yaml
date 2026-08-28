@@ -34,6 +34,17 @@ reportes:
       - format: json
         path: outputs/intermedios/organigrama/estructura_fge.json
 
+  - id: consolidado_organigrama_v5
+    enabled: true
+    titulo: Consolidado organigrama v5
+    descripcion: >
+      Propuesta Drive — una hoja con V2 completo (todas las pestañas),
+      regionales inferidas desde GW y columna de propuestas. No reemplaza v4.
+    requires: [google_workspace, organigrama_v2]
+    outputs:
+      - format: xlsx
+        path: outputs/intermedios/organigrama/FGE_Correos_Organigrama_Consolidado_v5.xlsx
+
   - id: triada_resumen
     enabled: true
     titulo: Resumen triada

@@ -19,9 +19,13 @@
     "seguimiento", "profesional", "victimas", "operaciones", "explosivos",
     "forense", "medicina", "asuntos", "subc"
   ],
-  "locales_geograficos_area": ["morelia", "huetamo", "jiquilpan", "coalcoman"],
+  "locales_geograficos_area": [
+    "morelia", "huetamo", "jiquilpan", "coalcoman",
+    "apatzingan", "uruapan", "zamora", "zitacuaro",
+    "lapiedad", "lazaro", "lazarocardenas"
+  ],
   "acronimos_institucionales_area": [
-    "dgtipe", "dti", "dcil", "cmasc", "cjim", "dh", "fdh", "fedpn", "fecse",
+    "dgtipe", "dti", "dcil", "cmasc", "cjim", "dpi", "dh", "fdh", "fedpn", "fecse",
     "fervt", "uecg", "vcie", "fai", "fvf", "fdpn", "uecs", "vai", "ev", "dev",
     "asuntosesp", "cfg"
   ],

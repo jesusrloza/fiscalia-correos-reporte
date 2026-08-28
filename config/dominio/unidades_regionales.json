@@ -1,0 +1,49 @@
+{
+  "dominio_default": "fiscaliamichoacan.gob.mx",
+  "regiones": [
+    {"id": "apatzingan", "nombre": "Apatzingán", "aliases": ["apatzingan"]},
+    {"id": "lazaro_cardenas", "nombre": "Lázaro Cárdenas", "aliases": ["lazaro", "lazarocardenas", "lcardenas"]},
+    {"id": "morelia", "nombre": "Morelia", "aliases": ["morelia"]},
+    {"id": "uruapan", "nombre": "Uruapan", "aliases": ["uruapan"]},
+    {"id": "la_piedad", "nombre": "La Piedad", "aliases": ["piedad", "lapiedad"]},
+    {"id": "zamora", "nombre": "Zamora", "aliases": ["zamora"]},
+    {"id": "zitacuaro", "nombre": "Zitácuaro", "aliases": ["zitacuaro"]},
+    {"id": "coalcoman", "nombre": "Coalcomán", "aliases": ["coalcoman"]},
+    {"id": "huetamo", "nombre": "Huetamo", "aliases": ["huetamo"]},
+    {"id": "jiquilpan", "nombre": "Jiquilpan", "aliases": ["jiquilpan"]}
+  ],
+  "familias": [
+    {
+      "id": "cjim",
+      "tokens_local": ["cjim"],
+      "ancla_ue_contains": ["centro de justicia integral", "cjim"],
+      "plantillas_ui": [
+        {"tokens": ["justicia"], "unidad_informante": "Dirección de Acceso a la Justicia"},
+        {"tokens": ["empoderamiento"], "unidad_informante": "Dirección de Empoderamiento"},
+        {"tokens": ["servicios"], "unidad_informante": "Dirección de Servicios Integrales"},
+        {"tokens": ["dga"], "unidad_informante": "Dirección General Administrativa"}
+      ]
+    },
+    {
+      "id": "dpi",
+      "tokens_local": ["dpi"],
+      "ancla_ue_contains": ["coordinacion de policia de investigacion", "coordinación de policía de investigación"]
+    },
+    {
+      "id": "enlace",
+      "tokens_local": ["enlace"],
+      "ancla_ue_contains": ["enlace administrativo", "agencia de invest"]
+    }
+  ],
+  "oficinas_replicables": [
+    {"local_stem": "carpetas", "nivel": "UI"},
+    {"local_stem": "litigacion", "nivel": "UI"},
+    {"local_stem": "policia", "nivel": "UI"},
+    {"local_stem": "periciales", "nivel": "UI"},
+    {"local_stem": "dpi", "nivel": "UI"},
+    {"local_stem": "bodega.evidencias", "nivel": "UF"},
+    {"local_stem": "dga", "nivel": "UE"},
+    {"local_stem": "subcarpetas", "nivel": "UF"},
+    {"local_stem": "cmasc", "nivel": "UE"}
+  ]
+}

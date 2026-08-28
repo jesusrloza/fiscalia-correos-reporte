@@ -115,6 +115,7 @@ Generados por `consolidado_organigrama` (se ejecuta solo antes de `organigrama_*
 |---------|---------------|
 | `estructura_fge.json` | el mismo consolidado |
 | `FGE_Correos_Organigrama_Consolidado_v4.xlsx` | `organigrama_*` |
+| `FGE_Correos_Organigrama_Consolidado_v5.xlsx` | propuesta Drive (no alimenta reportes aún) |
 | `unidades_efectivas.csv` | debug (`unidades_efectivas_debug` o `debug: true`) |
 
 ### Diagnóstico (`outputs/organigrama/errores/`)

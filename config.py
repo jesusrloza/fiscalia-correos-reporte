@@ -35,6 +35,7 @@ POLITICAS_CORREO_CONFIG = "config/politicas_correo.json"
 REPORTES_CONFIG = "config/reportes.yaml"
 ESTRUCTURA_JSON_FILE = "estructura_fge.json"
 NOMBRE_CONSOLIDADO_ORGANIGRAMA = "FGE_Correos_Organigrama_Consolidado_v4.xlsx"
+NOMBRE_CONSOLIDADO_ORGANIGRAMA_V5 = "FGE_Correos_Organigrama_Consolidado_v5.xlsx"
 NOMBRE_EXCEL_INFRACTORES = "infractores_politicas.xlsx"
 NOMBRE_CSV_CORRECCION_MASIVA_GW = "correccion_masiva_gw.csv"
 
