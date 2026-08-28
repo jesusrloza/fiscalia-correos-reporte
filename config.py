@@ -1,6 +1,7 @@
 """Configuración central del sistema de reporteo."""
 from pathlib import Path
 from datetime import datetime
+import json
 
 # ── Rutas ──────────────────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent
@@ -8,7 +9,6 @@ INPUTS_DIR = BASE_DIR / "inputs"
 INPUTS_GW_DIR = INPUTS_DIR / "google_workspace"
 INPUTS_RRHH_DIR = INPUTS_DIR / "rrhh"
 INPUTS_ORGANIGRAMA_DIR = INPUTS_DIR / "organigrama"
-# Legacy (solo lectura con aviso; no escribir aquí)
 INPUTS_LEGACY_RAW_DIR = INPUTS_DIR / "raw"
 INPUTS_LEGACY_GENERATED_DIR = INPUTS_DIR / "generated"
 OUTPUTS_DIR = BASE_DIR / "outputs"
@@ -24,6 +24,7 @@ OUTPUTS_POLITICAS_DIR = OUTPUTS_DIR / "politicas"
 # Nombres de archivos de entrada (None = auto-detectar)
 RRHH_FILE = None
 RRHH_PERSONAL_FILE = "UsuariosActivos RH.xlsx"
+RRHH_PERSONAL_FILE_V2 = "PERSONAL ACTIVO.xlsx"
 USER_DOWNLOAD_FILE = None
 ORGANIGRAMA_FILE = None
 ESTRUCTURA_FILE = None
@@ -31,6 +32,7 @@ ESTRUCTURA_RRHH_FILE = "ESTRUCTURA.xlsx"
 ESTRUCTURA_V2_FILE = "FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 PUESTOS_ESTRUCTURA_CONFIG = "config/puestos_estructura.json"
 POLITICAS_CORREO_CONFIG = "config/politicas_correo.json"
+REPORTES_CONFIG = "config/reportes.yaml"
 ESTRUCTURA_JSON_FILE = "estructura_fge.json"
 NOMBRE_CONSOLIDADO_ORGANIGRAMA = "FGE_Correos_Organigrama_Consolidado_v4.xlsx"
 NOMBRE_EXCEL_INFRACTORES = "infractores_politicas.xlsx"
@@ -44,84 +46,42 @@ RRHH_HEADER_ROW = 6
 
 # ── Organigrama ────────────────────────────────────────
 ORGANIGRAMA_HEADER_ROW = 4
-ORGANIGRAMA_NIVEL = "UI"  # UR | UE | UI | UF
+ORGANIGRAMA_NIVEL = "UI"
 NIVELES_ORGANIGRAMA = ("UR", "UE", "UI", "UF")
-DOMINIOS_INSTITUCIONALES = [
-    "fiscaliamichoacan.gob.mx",
-    "comsoc.fiscaliamichoacan.gob.mx",
-]
 
-PALABRAS_CLAVE_CORREO_AREA = [
-    "direccion", "coordinacion", "subd", "fiscalia", "vicefiscalia",
-    "carpetas", "litigacion", "juridica", "administracion", "inteligencia",
-    "transparencia", "auditoria", "instituto", "fiscalgeneral", "secretaria",
-    "comunicacion", "vinculacion", "estadistica", "planeacion", "tramites",
-    "peritos", "ministerio", "investigacion", "anticorrupcion", "archivo",
-    "capacitacion", "atencion", "bienes", "cibernetica", "control",
-    "finanzas", "informes", "litigacion", "normativa", "recursos",
-    "servicios", "unidad", "fondos", "amparos", "analisis",
-    # Términos funcionales validados en revisión manual
-    "delitos", "denuncias", "juridico", "policia", "promocion", "contencioso",
-    "patrimonio", "desarrollo", "innovacion", "tecnologias", "seguridad",
-    "tortura", "trata", "vehiculos", "familiar", "sexuales", "adolecentes",
-    "maltrato", "mandamientos", "evidencias", "extorsion", "feminicidios",
-    "grupos", "justicia", "medidas", "seguimiento", "profesional", "victimas",
-    "operaciones", "explosivos", "forense", "medicina", "asuntos", "subc",
-]
 
-LOCALES_GEOGRAFICOS_AREA = [
-    "morelia", "huetamo", "jiquilpan", "coalcoman",
-]
+def _load_dominio(name: str) -> dict:
+    path = BASE_DIR / "config" / "dominio" / name
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
-ACRONIMOS_INSTITUCIONALES_AREA = {
-    "dgtipe", "dti", "dcil", "cmasc", "cjim", "dh", "fdh", "fedpn", "fecse",
-    "fervt", "uecg", "vcie", "fai", "fvf", "fdpn", "uecs", "vai", "ev", "dev",
-    "asuntosesp", "fecse", "cfg",
-}
 
-# Correos de área validados manualmente que el clasificador no puede inferir
-# (p. ej. acrónimos ambiguos con patrón nominal). Clave: local-part sin dominio.
-EXCEPCIONES_CORREO_AREA = {
-    "droe": "Dirección de Reacción de Operaciones Estratégicas",
-}
+_clasif = _load_dominio("clasificacion_correos.json")
+_triada = _load_dominio("triada.json")
+_umbrales = _load_dominio("umbrales.json")
 
-SUFIJOS_ROL_NOMINAL = {".mp", ".sp", ".fa", ".pdi", ".ai", ".ic", ".dj", ".fd", ".ft", ".fvf", ".cfg", ".dga", ".dgtipe", ".drh"}
+DOMINIOS_INSTITUCIONALES = _clasif["dominios_institucionales"]
+PALABRAS_CLAVE_CORREO_AREA = _clasif["palabras_clave_correo_area"]
+LOCALES_GEOGRAFICOS_AREA = _clasif["locales_geograficos_area"]
+ACRONIMOS_INSTITUCIONALES_AREA = set(_clasif["acronimos_institucionales_area"])
+EXCEPCIONES_CORREO_AREA = _clasif["excepciones_correo_area"]
+SUFIJOS_ROL_NOMINAL = set(_clasif["sufijos_rol_nominal"])
 
-# ── Identificación de la Triada ────────────────────────
-PATRONES_TRIADA = {
-    "PDI": ["POLICÍA DE INVESTIGACIÓN", "POLICIA DE INVESTIGACION"],
-    "Perito": ["PERITO"],
-    "MP": ["MINISTERIO PÚBLICO", "MINISTERIO PUBLICO"],
-}
+PATRONES_TRIADA = _triada["patrones_triada"]
+EXCLUSIONES_PUESTO = _triada["exclusiones_puesto"]
 
-EXCLUSIONES_PUESTO = [
-    "COORDINADOR", "DIRECTOR", "TITULAR", "SUBDIRECTOR",
-    "JEFE", "SUBCOORDINACIÓN", "SUBCOORDINACION",
-    "SECRETARIO", "VISITADOR", "COMANDANTE",
-]
-
-# ── Fuzzy Matching ─────────────────────────────────────
-UMBRAL_MATCHING = 85
-UMBRAL_DUDOSO = 70
-UMBRAL_APELLIDO = 80
-UMBRAL_CROSSWALK_UNIDAD = 70
-
-ORG_UNIT_PATH_DEFAULT = "/FISCALÍA GENERAL DEL ESTADO DE MICHOACÁN"
-PASSWORD_TEMPORAL_DEFAULT = "Temporal.12345"
-
-# ── Períodos temporales para análisis de acceso ────────
-PERIODOS_ACCESO = [
-    ("Última semana", 7),
-    ("Último mes", 30),
-    ("Últimos 6 meses", 180),
-    ("Último año", 365),
-    ("Más de un año", None),
-]
+UMBRAL_MATCHING = _umbrales["umbral_matching"]
+UMBRAL_DUDOSO = _umbrales["umbral_dudoso"]
+UMBRAL_APELLIDO = _umbrales["umbral_apellido"]
+UMBRAL_CROSSWALK_UNIDAD = _umbrales["umbral_cruce_unidad"]
+ORG_UNIT_PATH_DEFAULT = _umbrales["org_unit_path_default"]
+PASSWORD_TEMPORAL_DEFAULT = _umbrales["password_temporal_default"]
+PERIODOS_ACCESO = [tuple(p) for p in _umbrales["periodos_acceso"]]
 
 # ── Reportes Triada ────────────────────────────────────
 NOMBRE_EXCEL_CRUCE = "cruce_bases_triada.xlsx"
 NOMBRE_EXCEL_ANALISIS = "reporte_analisis_triada.xlsx"
-NOMBRE_DUDOSOS = "matching_dudoso.xlsx"
+NOMBRE_DUDOSOS = "cruce_dudoso.xlsx"
 
 
 def nombre_pdf_triada(fecha: datetime | None = None) -> str:
@@ -129,7 +89,6 @@ def nombre_pdf_triada(fecha: datetime | None = None) -> str:
     return f"reporte_triada_{fecha.strftime('%Y%m%d')}.pdf"
 
 
-# Alias retrocompatible
 nombre_pdf = nombre_pdf_triada
 
 # ── Reportes Organigrama ───────────────────────────────

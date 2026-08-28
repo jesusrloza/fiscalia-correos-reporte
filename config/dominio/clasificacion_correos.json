@@ -1,0 +1,32 @@
+{
+  "dominios_institucionales": [
+    "fiscaliamichoacan.gob.mx",
+    "comsoc.fiscaliamichoacan.gob.mx"
+  ],
+  "palabras_clave_correo_area": [
+    "direccion", "coordinacion", "subd", "fiscalia", "vicefiscalia",
+    "carpetas", "litigacion", "juridica", "administracion", "inteligencia",
+    "transparencia", "auditoria", "instituto", "fiscalgeneral", "secretaria",
+    "comunicacion", "vinculacion", "estadistica", "planeacion", "tramites",
+    "peritos", "ministerio", "investigacion", "anticorrupcion", "archivo",
+    "capacitacion", "atencion", "bienes", "cibernetica", "control",
+    "finanzas", "informes", "normativa", "recursos", "servicios", "unidad",
+    "fondos", "amparos", "analisis", "delitos", "denuncias", "juridico",
+    "policia", "promocion", "contencioso", "patrimonio", "desarrollo",
+    "innovacion", "tecnologias", "seguridad", "tortura", "trata", "vehiculos",
+    "familiar", "sexuales", "adolecentes", "maltrato", "mandamientos",
+    "evidencias", "extorsion", "feminicidios", "grupos", "justicia", "medidas",
+    "seguimiento", "profesional", "victimas", "operaciones", "explosivos",
+    "forense", "medicina", "asuntos", "subc"
+  ],
+  "locales_geograficos_area": ["morelia", "huetamo", "jiquilpan", "coalcoman"],
+  "acronimos_institucionales_area": [
+    "dgtipe", "dti", "dcil", "cmasc", "cjim", "dh", "fdh", "fedpn", "fecse",
+    "fervt", "uecg", "vcie", "fai", "fvf", "fdpn", "uecs", "vai", "ev", "dev",
+    "asuntosesp", "cfg"
+  ],
+  "excepciones_correo_area": {
+    "droe": "Dirección de Reacción de Operaciones Estratégicas"
+  },
+  "sufijos_rol_nominal": [".mp", ".sp", ".fa", ".pdi", ".ai", ".ic", ".dj", ".fd", ".ft", ".fvf", ".cfg", ".dga", ".dgtipe", ".drh"]
+}

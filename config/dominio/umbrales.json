@@ -1,0 +1,15 @@
+{
+  "umbral_matching": 85,
+  "umbral_dudoso": 70,
+  "umbral_apellido": 80,
+  "umbral_cruce_unidad": 70,
+  "org_unit_path_default": "/FISCALÍA GENERAL DEL ESTADO DE MICHOACÁN",
+  "password_temporal_default": "Temporal.12345",
+  "periodos_acceso": [
+    ["Última semana", 7],
+    ["Último mes", 30],
+    ["Últimos 6 meses", 180],
+    ["Último año", 365],
+    ["Más de un año", null]
+  ]
+}

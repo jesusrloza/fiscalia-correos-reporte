@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Configuración de reportes FGE",
+  "type": "object",
+  "required": ["version", "reportes"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "fecha_referencia": { "type": ["string", "null"] },
+    "debug": { "type": "boolean" },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "google_workspace": { "type": "string" },
+        "rrhh_personal": { "type": "string" },
+        "rrhh_estructura": { "type": "string" },
+        "organigrama_v2": { "type": "string" }
+      }
+    },
+    "global": {
+      "type": "object",
+      "properties": {
+        "solo_activos": { "type": "boolean" },
+        "organigrama_nivel": { "enum": ["UR", "UE", "UI", "UF"] },
+        "columna_estatus": { "type": "string" },
+        "valor_activo": { "type": "string" }
+      }
+    },
+    "reglas_compartidas": { "type": "object" },
+    "reportes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "enabled"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "enabled": { "type": "boolean" },
+          "titulo": { "type": "string" },
+          "descripcion": { "type": "string" },
+          "requires": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "reglas": { "type": "object" },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["format", "path"],
+              "properties": {
+                "format": { "enum": ["xlsx", "csv", "pdf", "json"] },
+                "path": { "type": "string" },
+                "hojas": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

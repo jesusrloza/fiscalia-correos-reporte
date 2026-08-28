@@ -2,14 +2,9 @@
 
 Sistema de reporteo automatizado para análisis de adopción de correos electrónicos institucionales de la **Fiscalía General del Estado de Michoacán (FGE)**.
 
-| Reporte | Comando | Ámbito |
-|---------|---------|--------|
-| **Triada** | `python src/reporte_triada.py` | Personal operativo AMP, PDI y SP |
-| **Organigrama** | `python src/reporte_organigrama.py` | Unidades del organigrama y correos de área |
-| **Estructura RRHH** | `python src/reporte_estructura.py` | Plantilla ESTRUCTURA y correos de área pendientes |
-| **Políticas** | `python src/reporte_politicas.py` | Infractores de políticas de uso de correo |
+Un solo comando genera todos los reportes habilitados en [`config/reportes.yaml`](config/reportes.yaml).
 
-Documentación detallada en [`docs/`](docs/README.md). Notas de ejecución del plan en [`.docs/PLAN-MAESTRO.md`](.docs/PLAN-MAESTRO.md) (local, no versionado).
+Documentación: [`docs/`](docs/README.md)
 
 ---
 
@@ -28,37 +23,31 @@ pip install -e .
 | Carpeta | Archivos |
 |---------|----------|
 | `google_workspace/` | `User_Download_*.xlsx` |
-| `rrhh/` | `UsuariosActivos RH.xlsx`, `ESTRUCTURA.xlsx` |
+| `rrhh/` | `PERSONAL ACTIVO.xlsx` o `UsuariosActivos RH.xlsx`, `ESTRUCTURA.xlsx` |
 | `organigrama/` | `FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx` |
 
-Los archivos en `inputs/` (raíz) siguen detectándose durante la transición. **No generar** artefactos en `inputs/` — el consolidado v4 va a `outputs/intermedios/organigrama/`.
-
-Ver [docs/catalogo-insumos.md](docs/catalogo-insumos.md).
+Ver [docs/insumos-y-salidas.md](docs/insumos-y-salidas.md).
 
 ---
 
-## Uso
+## Uso (colegas)
 
 ```bash
-# Consolidado organigrama v4
-python src/generar_consolidado_organigrama.py
+# 1. Validar que los insumos estén en su lugar
+fiscalia-reporte validar
 
-# Reportes
-python src/reporte_triada.py
-python src/reporte_organigrama.py
-python src/reporte_estructura.py
-python src/reporte_politicas.py
+# 2. Generar todos los reportes habilitados
+fiscalia-reporte run
 
-# Acciones masivas Google Admin
-python src/generar_carga_masiva_gw.py --origen estructura
-python src/generar_carga_masiva_gw.py --origen organigrama
-python src/generar_correccion_masiva_gw.py
+# Ver catálogo de reportes (encendidos/apagados)
+fiscalia-reporte listar
 
-# Limpieza
-python src/limpiar_outputs.py
+# Solo algunos reportes
+fiscalia-reporte run --solo triada_cruce,estructura_pendientes
+
+# Limpiar outputs/
+fiscalia-limpiar-outputs
 ```
-
-Modos organigrama: `--solo-carga`, `--solo-clasificacion`, `--sin-pdf`, `--nivel UF`, `--debug`.
 
 ---
 
@@ -66,31 +55,25 @@ Modos organigrama: `--solo-carga`, `--solo-clasificacion`, `--sin-pdf`, `--nivel
 
 | Carpeta | Contenido principal |
 |---------|---------------------|
-| `triada/` | PDF, cruce, matching dudoso |
+| `triada/` | PDF, cruce, cruce_dudoso |
 | `organigrama/` | PDF, sin_correo_area, correo_area_sin_acceso |
-| `estructura/` | correos_area_pendientes, carga_masiva CSV |
+| `estructura/` | correos_area_pendientes, duplicados/, carga_masiva CSV |
 | `politicas/` | infractores_politicas.xlsx |
-| `intermedios/organigrama/` | consolidado v4, JSON, debug CSV |
+| `intermedios/organigrama/` | consolidado v4, JSON |
+
+Guía: [docs/insumos-y-salidas.md](docs/insumos-y-salidas.md) · [docs/guia-operativa.md](docs/guia-operativa.md)
 
 ---
 
-## Configuración
+## Configuración (desarrolladores)
 
-- `config.py` — parámetros globales y rutas
-- `config/puestos_estructura.json` — puestos incluidos en reporte estructura
-- `config/politicas_correo.json` — reglas de cumplimiento de correo
-
----
-
-## Convención de scripts
-
-Scripts operativos en `src/`:
-
-- `reporte_*.py` — pipelines de reporte y diagnóstico
-- `generar_*.py` — generadores de artefactos (consolidado, carga/corrección GW)
-- `limpiar_*.py` — utilidades de mantenimiento
-
-Datos sintéticos para pruebas locales: `python tests/fixtures/generar_datos_ejemplo.py`
+| Archivo | Propósito |
+|---------|-----------|
+| [`config/reportes.yaml`](config/reportes.yaml) | Catálogo de reportes (`enabled`, `requires`, reglas) |
+| [`config/dominio/`](config/dominio/) | Triada, clasificación correos, umbrales |
+| [`config/puestos_estructura.json`](config/puestos_estructura.json) | Puestos en reporte estructura |
+| [`config/politicas_correo.json`](config/politicas_correo.json) | Reglas de políticas |
+| [`config/adscripciones_map.json`](config/adscripciones_map.json) | Adscripción corta → ruta larga |
 
 ---
 

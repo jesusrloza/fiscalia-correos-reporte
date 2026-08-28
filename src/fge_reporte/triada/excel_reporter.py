@@ -36,8 +36,8 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
     df_cruce["Frecuencia de Acceso"] = df_cruce.apply(
         lambda r: r["periodo_acceso"] if r["tiene_correo"] else "Sin correo", axis=1
     )
-    match_map = {"seguro": "Seguro", "dudoso": "Dudoso", "sin_match": "Sin match"}
-    df_cruce["Calidad del Match"] = df_cruce["match_tipo"].map(match_map)
+    match_map = {"seguro": "Seguro", "dudoso": "Dudoso", "sin_match": "Sin cruce"}
+    df_cruce["Calidad del cruce"] = df_cruce["match_tipo"].map(match_map)
 
     cols_map = {
         "CURP": "CURP",
@@ -53,7 +53,7 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
         "last_sign_in": "Último Acceso (Google)",
         "dias_desde_acceso": "Días sin Acceso",
         "Frecuencia de Acceso": "Frecuencia de Acceso",
-        "Calidad del Match": "Calidad del Match",
+        "Calidad del cruce": "Calidad del cruce",
         "match_score": "Similitud % (Fuzzy Match)",
         "match_score_apellido": "Similitud Apellidos %",
         "nombre_gw_match": "Nombre en Google Workspace",
@@ -61,12 +61,14 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
 
     cols_existentes = [c for c in cols_map.keys() if c in df_cruce.columns]
     df_export = df_cruce[cols_existentes].rename(columns=cols_map)
+    if "Calidad del cruce" not in df_export.columns and "Calidad del Match" in df_cruce.columns:
+        df_export["Calidad del cruce"] = df_cruce["Calidad del cruce"]
 
     ws1 = wb.active
     ws1.title = "Cruce Completo"
     escribir_hoja_cruce(ws1, df_export, COLOR_AZUL_CLARO)
 
-    df_dudosos = df_export[df_export["Calidad del Match"] == "Dudoso"]
+    df_dudosos = df_export[df_export["Calidad del cruce"] == "Dudoso"]
     ws2 = wb.create_sheet("Matches Dudosos")
     escribir_hoja_cruce(ws2, df_dudosos, "FFC000")
 

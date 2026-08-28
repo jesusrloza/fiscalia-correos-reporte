@@ -1,0 +1,245 @@
+version: 1
+fecha_referencia: null
+debug: false
+
+inputs:
+  google_workspace: auto
+  rrhh_personal: auto
+  rrhh_estructura: auto
+  organigrama_v2: auto
+
+global:
+  solo_activos: true
+  organigrama_nivel: UI
+  columna_estatus: Estatus
+  valor_activo: Activo
+
+reglas_compartidas:
+  excluir_triada:
+    descripcion: Excluir cuentas de personal operativo triada (MP, PDI, Perito)
+    filter:
+      field: es_triada
+      op: eq
+      value: false
+
+reportes:
+  - id: consolidado_organigrama
+    enabled: true
+    titulo: Consolidado organigrama v4
+    descripcion: Cruce estructura V2 con Google Workspace; base para reportes de organigrama.
+    requires: [google_workspace, organigrama_v2]
+    outputs:
+      - format: xlsx
+        path: outputs/intermedios/organigrama/FGE_Correos_Organigrama_Consolidado_v4.xlsx
+      - format: json
+        path: outputs/intermedios/organigrama/estructura_fge.json
+
+  - id: triada_resumen
+    enabled: true
+    titulo: Resumen triada
+    descripcion: Embudo de adopción AMP, PDI y Perito.
+    requires: [rrhh_personal, google_workspace]
+    outputs:
+      - format: xlsx
+        path: outputs/triada/reporte_analisis_triada.xlsx
+
+  - id: triada_cruce
+    enabled: true
+    titulo: Cruce bases triada
+    descripcion: Cruce nominal RRHH ↔ GW con método de cruce y acceso.
+    requires: [rrhh_personal, google_workspace]
+    outputs:
+      - format: xlsx
+        path: outputs/triada/cruce_bases_triada.xlsx
+
+  - id: triada_cruce_dudoso
+    enabled: true
+    titulo: Cruces dudosos triada
+    descripcion: Matches fuzzy por debajo del umbral seguro; revisión manual.
+    requires: [triada_cruce]
+    outputs:
+      - format: xlsx
+        path: outputs/triada/cruce_dudoso.xlsx
+
+  - id: triada_pdf
+    enabled: true
+    titulo: PDF ejecutivo triada
+    descripcion: Presentación para director de área.
+    requires: [triada_resumen, triada_cruce]
+    outputs:
+      - format: pdf
+        path: outputs/triada/reporte_triada_{fecha}.pdf
+
+  - id: organigrama_clasificados
+    enabled: true
+    titulo: Correos clasificados
+    descripcion: Clasificación área vs nominal por unidad del organigrama.
+    requires: [consolidado_organigrama, google_workspace]
+    outputs:
+      - format: xlsx
+        path: outputs/organigrama/correos_clasificados.xlsx
+
+  - id: organigrama_cruce
+    enabled: true
+    titulo: Cruce organigrama
+    descripcion: Cruce completo unidades ↔ GW con acceso.
+    requires: [organigrama_clasificados]
+    outputs:
+      - format: xlsx
+        path: outputs/organigrama/cruce_organigrama.xlsx
+
+  - id: organigrama_resumen
+    enabled: true
+    titulo: Resumen organigrama
+    descripcion: Métricas ejecutivas por nivel de unidad.
+    requires: [organigrama_cruce]
+    outputs:
+      - format: xlsx
+        path: outputs/organigrama/reporte_analisis_organigrama.xlsx
+
+  - id: organigrama_sin_correo_area
+    enabled: true
+    titulo: Sin correo de área
+    descripcion: Unidades sin cuenta institucional de área; acción crear/corregir OU.
+    requires: [organigrama_cruce]
+    outputs:
+      - format: xlsx
+        path: outputs/organigrama/sin_correo_area.xlsx
+
+  - id: organigrama_sin_acceso
+    enabled: true
+    titulo: Correo de área sin acceso
+    descripcion: Cuentas de área sin uso reciente.
+    requires: [organigrama_cruce]
+    outputs:
+      - format: xlsx
+        path: outputs/organigrama/correo_area_sin_acceso.xlsx
+
+  - id: organigrama_pdf
+    enabled: true
+    titulo: PDF ejecutivo organigrama
+    descripcion: Presentación para director de área.
+    requires: [organigrama_resumen]
+    outputs:
+      - format: pdf
+        path: outputs/organigrama/reporte_organigrama_{fecha}.pdf
+
+  - id: organigrama_carga_masiva
+    enabled: true
+    titulo: Carga masiva GW (organigrama)
+    descripcion: CSV para crear cuentas desde sin_correo_area.
+    requires: [organigrama_sin_correo_area]
+    outputs:
+      - format: csv
+        path: outputs/organigrama/carga_masiva_gw_{fecha}.csv
+
+  - id: estructura_cruce
+    enabled: true
+    titulo: Cruce estructura GW
+    descripcion: Plantilla ESTRUCTURA cruzada con V2 y GW; estado del cruce por unidad.
+    requires: [rrhh_estructura, google_workspace, organigrama_v2]
+    outputs:
+      - format: xlsx
+        path: outputs/estructura/cruce_estructura_gw.xlsx
+
+  - id: estructura_pendientes
+    enabled: true
+    titulo: Correos de área pendientes
+    descripcion: Titulares en ESTRUCTURA sin correo de área en GW.
+    requires: [estructura_cruce]
+    outputs:
+      - format: xlsx
+        path: outputs/estructura/correos_area_pendientes.xlsx
+
+  - id: estructura_duplicados_area
+    enabled: true
+    titulo: Duplicados por área
+    descripcion: Unidades con más de un correo de área en GW.
+    requires: [estructura_cruce]
+    reglas:
+      evaluator: duplicados_por_area
+    outputs:
+      - format: xlsx
+        path: outputs/estructura/duplicados/duplicados_por_area.xlsx
+
+  - id: estructura_duplicados_persona
+    enabled: true
+    titulo: Duplicados por persona
+    descripcion: >
+      Personas con más de un correo nominal, o titulares de dirección
+      con correo de área en su oficina y más de un nominal.
+    requires: [estructura_cruce]
+    reglas:
+      evaluator: duplicados_por_persona
+      exclude:
+        - ref: excluir_triada
+    outputs:
+      - format: xlsx
+        path: outputs/estructura/duplicados/duplicados_por_persona.xlsx
+
+  - id: estructura_area_y_nominal
+    enabled: true
+    titulo: Área y nominal mixto
+    descripcion: Titulares con correo de área y nominal simultáneos.
+    requires: [estructura_cruce]
+    reglas:
+      evaluator: area_y_nominal
+    outputs:
+      - format: xlsx
+        path: outputs/estructura/duplicados/estructura_area_y_nominal.xlsx
+
+  - id: estructura_carga_masiva
+    enabled: true
+    titulo: Carga masiva GW (estructura)
+    descripcion: CSV para crear cuentas desde pendientes.
+    requires: [estructura_pendientes]
+    outputs:
+      - format: csv
+        path: outputs/estructura/carga_masiva_gw_{fecha}.csv
+
+  - id: politicas_infractores
+    enabled: true
+    titulo: Infractores de políticas
+    descripcion: Incumplimientos de reglas de uso de correo institucional.
+    requires: [rrhh_personal, google_workspace, rrhh_estructura]
+    reglas:
+      source: config/politicas_correo.json
+    outputs:
+      - format: xlsx
+        path: outputs/politicas/infractores_politicas.xlsx
+
+  - id: correccion_masiva_organigrama
+    enabled: true
+    titulo: Corrección masiva OU (organigrama)
+    descripcion: CSV para corregir OU/Department desde sin_correo_area.
+    requires: [organigrama_sin_correo_area]
+    outputs:
+      - format: csv
+        path: outputs/organigrama/correccion_masiva_gw_{fecha}.csv
+
+  - id: correccion_masiva_generica
+    enabled: false
+    titulo: Corrección masiva OU (genérico)
+    descripcion: Cuentas con OU genérica en GW.
+    requires: [google_workspace]
+    outputs:
+      - format: csv
+        path: outputs/estructura/correccion_masiva_gw_{fecha}.csv
+
+  - id: errores_estructura
+    enabled: false
+    titulo: Errores estructura V2
+    descripcion: Auditoría JSON del Excel de organigrama V2.
+    requires: [organigrama_v2]
+    outputs:
+      - format: json
+        path: outputs/organigrama/errores/errores_estructura_{fecha}.json
+
+  - id: unidades_efectivas_debug
+    enabled: false
+    titulo: Unidades efectivas (debug)
+    descripcion: CSV de depuración del universo organigrama.
+    requires: [consolidado_organigrama]
+    outputs:
+      - format: csv
+        path: outputs/intermedios/organigrama/unidades_efectivas.csv

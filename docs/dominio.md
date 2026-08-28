@@ -1,0 +1,122 @@
+# Dominio FGE
+
+Reglas de negocio del cruce RRHH ↔ Google Workspace y de la nomenclatura de correos.
+
+## Glosario
+
+| Término | Significado |
+|---------|-------------|
+| **Triada** | Personal operativo AMP (MP), PDI y Perito (SP) |
+| **Correo de área** | Cuenta institucional de la unidad; el titular puede cambiar |
+| **Correo nominal** | Cuenta personal del titular o colaborador |
+| **Unidad efectiva** | Unidad de análisis según nivel UR / UE / UI / UF |
+| **Estado del cruce** | Calidad del match entre fuentes: `exacto`, `aproximado`, `sin_cruce` |
+| **Cruce estructura** | Match ESTRUCTURA RRHH ↔ propuesta V2 organigrama |
+
+## Cadena de identidad
+
+Match RRHH ↔ GW, en este orden ([`identity_resolver.py`](../src/fge_reporte/core/identity_resolver.py)):
+
+1. **CURP exacto** — cuando ambas fuentes tienen CURP válido (18 caracteres alfanuméricos)
+2. **Nombre normalizado exacto**
+3. **Fuzzy** — umbrales en [`config/dominio/umbrales.json`](../config/dominio/umbrales.json)
+4. **Contexto org** — adscripción / OU como desempate
+5. **Sin cruce** — fila explícita en Excel con `Método de cruce: Sin cruce`
+
+Columnas obligatorias en cruces: `Método de cruce`, `Similitud`, `Estado del cruce`.
+
+Umbrales por defecto: matching 85, dudoso 70, apellido 80, cruce de unidad 70.
+
+---
+
+## Clasificación área vs nominal
+
+Separar correos que representan una **unidad del organigrama** de los que corresponden a **personas**.
+
+| Correo | Clasificación |
+|--------|---------------|
+| `juridica.normativa.fa@fiscaliamichoacan.gob.mx` | Área |
+| `mzamora@fiscaliamichoacan.gob.mx` | Nominal |
+| `vinculacion@fiscaliamichoacan.gob.mx` | Área |
+| `juan.perez@fiscaliamichoacan.gob.mx` | Nominal |
+| `aesquivel.mp@fiscaliamichoacan.gob.mx` | Nominal (sufijo de rol) |
+
+El módulo [`email_classifier.py`](../src/fge_reporte/organigrama/email_classifier.py) aplica reglas en este orden. Listas editables: [`config/dominio/clasificacion_correos.json`](../config/dominio/clasificacion_correos.json).
+
+### 1. Palabras clave institucionales
+
+Si el local-part contiene términos de `palabras_clave_correo_area` y tiene estructura de área → **área**.
+
+### 2. Variantes nominales desde Google Admin
+
+Desde `First Name` + `Last Name` de cada usuario en User Download:
+
+- `inicial + apellido` → `mzamora`
+- `nombre.apellido` → `juan.perez`
+- `nombre.apellido.inicial_segundo_apellido` → `juan.perez.h`
+
+Coincidencia → **nominal** (alta confianza).
+
+### 3. Patrones nominales
+
+| Patrón | Ejemplo |
+|--------|---------|
+| 5–9 letras sin punto, sin palabra de área | `nsalas`, `mzamora` |
+| 2–3 segmentos cortos alfabéticos | `lucia.carrillo`, `alexis.martinez.f` |
+| Sufijos de rol (`sufijos_rol_nominal`) | `aesquivel.mp` |
+
+### 4. Similitud con nombres de unidad
+
+Se normalizan los nombres del organigrama y se comparan con el local-part (coincidencia estricta, prefijo o sufijo de token ≥ 6 caracteres).
+
+### 5. Cola de revisión
+
+Lo que no encaja con confianza va a la hoja **Dudosos** de `correos_clasificados.xlsx`.
+
+Revisión: abrir Dudosos → verificar en Google Admin → si aplica, agregar `palabras_clave_correo_area` o `sufijos_rol_nominal` en el JSON.
+
+### Regla por unidad (renglón)
+
+| Situación | `tiene_correo_area` |
+|-----------|---------------------|
+| Solo nominales | No |
+| Solo de área | Sí |
+| Mixto (nominal + área) | Sí (se usan los de área para métricas) |
+| Sin correo | No |
+
+Las celdas del consolidado pueden traer varios correos separados por `,`, `;` o ` y `. El parser expande cada uno a una fila antes de clasificar.
+
+---
+
+## Auditoría del Excel V2
+
+Calidad de datos del organigrama FGE **antes** de fiarse del consolidado. Reporte `errores_estructura` (default `enabled: false`).
+
+```bash
+# Encender en config/reportes.yaml: errores_estructura.enabled: true
+fiscalia-reporte run --solo errores_estructura
+```
+
+Si hay User Download en `inputs/google_workspace/`, el handler cruza también contra GW (`propuesta_sin_gw`, `recuperable_normalizacion`). Si no hay GW, solo audita el Excel.
+
+Salida: `outputs/organigrama/errores/errores_estructura_YYYYMMDD.json`.
+
+Cada hallazgo: `fila_excel`, `columna`, `columna_num`, `codigo`, `severidad`, `mensaje`, `valor_actual`, `valor_sugerido`, `unidad_*`.
+
+### Catálogo de códigos
+
+| Código | Severidad | Descripción |
+|--------|-----------|-------------|
+| `dominio_typo` | error | Typo de dominio (p. ej. `.go.mx` → `.gob.mx`) |
+| `dominio_no_institucional` | error | Dominio fuera de los institucionales válidos |
+| `correo_malformado` | error | Texto con `@` que no parsea como correo |
+| `caracter_invalido_correo` | error | Acentos u otros no-ASCII en la parte local |
+| `separador_faltante` | warning | Varios correos sin coma, `;` o ` y ` |
+| `correo_duplicado_columnas` | warning | Mismo correo en `correo` y `alias` |
+| `correo_duplicado_global` | info | Mismo correo en renglones distintos |
+| `propuesta_sin_gw` | info | En estructura pero no en User Download (solo con GW) |
+| `recuperable_normalizacion` | warning | Verificable en GW solo tras corregir dominio (solo con GW) |
+| `fila_resumen` | info | Fila de totales; se omite en el pipeline |
+| `conteo_registros` | warning | Renglones útiles ≠ 240 |
+
+Flujo: habilitar el reporte → corregir el Excel V2 → `fiscalia-reporte run` regenera consolidado y organigrama.

@@ -123,7 +123,7 @@ def iter_archivos_insumos(inputs_dir: Path | None = None) -> list[Path]:
 iter_archivos_raw = iter_archivos_insumos
 
 _ESTRUCTURA_V2_KEYS = ("dgtipe", "seguridad-correo", "estructura-2026")
-_RRHH_PERSONAL_KEYS = ("usuarios", "activos", "rh", "rrhh", "expediente")
+_RRHH_PERSONAL_KEYS = ("usuarios", "activos", "rh", "rrhh", "expediente", "personal activo", "personal_activo")
 _GW_KEYS = ("user_download", "workspace", "google", "gw_")
 
 
@@ -175,6 +175,8 @@ def _validar_rrhh_personal(ruta: Path, header_row: int = RRHH_HEADER_ROW) -> Non
 
 def detectar_archivo_rrhh_personal(inputs_dir: Path, archivo: str | None = None) -> Path:
     """Detecta el Excel de personal activo (triada/políticas), acotado a inputs/rrhh/."""
+    from config import RRHH_PERSONAL_FILE_V2
+
     bases = _bases_rrhh_personal(inputs_dir)
     nombre = archivo or RRHH_PERSONAL_FILE
 
@@ -185,13 +187,18 @@ def detectar_archivo_rrhh_personal(inputs_dir: Path, archivo: str | None = None)
             return ruta
         raise FileNotFoundError(
             f"No se encontró RRHH personal: {archivo}. "
-            f"Se espera en inputs/rrhh/{RRHH_PERSONAL_FILE}"
+            f"Se espera en inputs/rrhh/"
         )
 
-    ruta = _resolver_ruta(RRHH_PERSONAL_FILE, bases)
-    if ruta:
-        _validar_rrhh_personal(ruta)
-        return ruta
+    # Preferir PERSONAL ACTIVO.xlsx (v2) si existe
+    for preferido in (RRHH_PERSONAL_FILE_V2, RRHH_PERSONAL_FILE):
+        ruta = _resolver_ruta(preferido, bases)
+        if ruta:
+            try:
+                _validar_rrhh_personal(ruta)
+                return ruta
+            except ValueError:
+                continue
 
     candidatos: list[Path] = []
     for base in (INPUTS_RRHH_DIR, INPUTS_LEGACY_RAW_DIR / "rrhh"):
@@ -281,7 +288,7 @@ def detectar_archivo_organigrama(
 
     raise FileNotFoundError(
         f"No se pudo identificar consolidado de organigrama en {intermedios_dir}. "
-        "Ejecute primero generar_consolidado_organigrama.py."
+        "Ejecute primero fiscalia-reporte run (consolidado_organigrama) o habilite ese reporte."
     )
 
 
@@ -404,6 +411,7 @@ def preparar_nombres_user_download(df: pd.DataFrame) -> pd.DataFrame:
     col_status = [c for c in df.columns if "status" in c.lower()]
     col_dept = [c for c in df.columns if c.lower() == "department"]
     col_org = [c for c in df.columns if "org unit" in c.lower()]
+    col_curp = [c for c in df.columns if "curp" in c.lower()]
 
     if not col_first or not col_last:
         raise ValueError(f"No se encontraron columnas First/Last Name. Columnas: {list(df.columns)}")
@@ -420,6 +428,8 @@ def preparar_nombres_user_download(df: pd.DataFrame) -> pd.DataFrame:
         rename[col_dept[0]] = "department"
     if col_org:
         rename[col_org[0]] = "org_unit_path"
+    if col_curp:
+        rename[col_curp[0]] = "curp"
 
     df = df.rename(columns=rename)
     df["email"] = df["email"].astype(str).str.strip().str.lower()

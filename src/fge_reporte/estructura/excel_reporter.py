@@ -18,8 +18,8 @@ _COLS_EXPORT = {
     "vacante": "Vacante",
     "correo_propuesto": "Correo propuesto",
     "correos_v2": "Correos V2",
-    "crosswalk_estado": "Estado crosswalk",
-    "crosswalk_score": "Score crosswalk",
+    "crosswalk_estado": "Estado del cruce",
+    "crosswalk_score": "Similitud del cruce",
     "v2_unidad": "Unidad V2",
     "clasificacion_propuesta": "Clasificación",
     "en_gw": "En Google",
@@ -37,6 +37,10 @@ def _export_cols(df: pd.DataFrame) -> pd.DataFrame:
         out["en_gw"] = out["en_gw"].map({True: "Sí", False: "No"})
     if "vacante" in out.columns:
         out["vacante"] = out["vacante"].map({True: "Sí", False: "No"})
+    if "crosswalk_estado" in out.columns:
+        out["crosswalk_estado"] = out["crosswalk_estado"].map(
+            {"exacto": "exacto", "fuzzy": "aproximado", "sin_match": "sin_cruce"}
+        ).fillna(out["crosswalk_estado"])
     return out.rename(columns=_COLS_EXPORT)
 
 

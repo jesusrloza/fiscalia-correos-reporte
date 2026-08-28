@@ -1,0 +1,12 @@
+{
+  "patrones_triada": {
+    "PDI": ["POLICÍA DE INVESTIGACIÓN", "POLICIA DE INVESTIGACION"],
+    "Perito": ["PERITO"],
+    "MP": ["MINISTERIO PÚBLICO", "MINISTERIO PUBLICO"]
+  },
+  "exclusiones_puesto": [
+    "COORDINADOR", "DIRECTOR", "TITULAR", "SUBDIRECTOR",
+    "JEFE", "SUBCOORDINACIÓN", "SUBCOORDINACION",
+    "SECRETARIO", "VISITADOR", "COMANDANTE"
+  ]
+}

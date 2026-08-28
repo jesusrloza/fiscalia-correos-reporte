@@ -116,10 +116,10 @@ class TestDeteccionGW:
         assert ruta.parent.name == "google_workspace"
 
 
-class TestPreflightOrganigrama:
-    def test_asegurar_consolidado_regenera_si_faltan_insumos_ok(self, tmp_path, monkeypatch):
+class TestConsolidadoOrganigrama:
+    def test_ejecutar_generacion_consolidado_con_insumos(self, tmp_path, monkeypatch):
         import config
-        from src.reporte_organigrama import _asegurar_consolidado_organigrama
+        from src.fge_reporte.organigrama.consolidado.runner import ejecutar_generacion_consolidado
 
         inputs = _layout_insumos(tmp_path)
         intermedios = tmp_path / "outputs" / "intermedios" / "organigrama"
@@ -130,9 +130,6 @@ class TestPreflightOrganigrama:
         monkeypatch.setattr(config, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
         monkeypatch.setattr(config, "INPUTS_GW_DIR", inputs / "google_workspace")
         monkeypatch.setattr(config, "OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR", intermedios)
-        monkeypatch.setattr(config, "ORGANIGRAMA_FILE", None)
-        monkeypatch.setattr(config, "ESTRUCTURA_FILE", None)
-        monkeypatch.setattr(config, "USER_DOWNLOAD_FILE", None)
 
         import src.fge_reporte.common.gw_loader as gw_loader
         monkeypatch.setattr(gw_loader, "INPUTS_DIR", inputs)
@@ -140,20 +137,22 @@ class TestPreflightOrganigrama:
         monkeypatch.setattr(gw_loader, "INPUTS_GW_DIR", inputs / "google_workspace")
         monkeypatch.setattr(gw_loader, "OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR", intermedios)
 
-        with patch("src.reporte_organigrama.ejecutar_generacion_consolidado") as mock_gen:
+        with patch("src.fge_reporte.organigrama.consolidado.runner.generar_consolidado") as mock_gen:
             mock_gen.return_value = {"completo": True}
-            _asegurar_consolidado_organigrama(sin_regenerar=False)
+            with patch(
+                "src.fge_reporte.organigrama.consolidado.runner.extraer_estructura_json",
+                return_value={"metadatos": {"total_registros": 1}},
+            ):
+                stats = ejecutar_generacion_consolidado(verbose=False)
             mock_gen.assert_called_once()
+            assert stats.get("completo") is True
 
-    def test_sin_regenerar_falla_si_no_hay_consolidado(self, tmp_path, monkeypatch):
+    def test_consolidado_no_disponible_sin_insumos(self, tmp_path, monkeypatch):
         import config
-        from src.reporte_organigrama import _asegurar_consolidado_organigrama
+        from src.fge_reporte.common.gw_loader import consolidado_organigrama_disponible
 
         intermedios = tmp_path / "outputs" / "intermedios" / "organigrama"
         intermedios.mkdir(parents=True)
         monkeypatch.setattr(config, "OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR", intermedios)
-        monkeypatch.setattr(config, "ORGANIGRAMA_FILE", None)
 
-        with patch("src.reporte_organigrama.consolidado_organigrama_disponible", return_value=None):
-            with pytest.raises(FileNotFoundError, match="consolidado v4"):
-                _asegurar_consolidado_organigrama(sin_regenerar=True)
+        assert consolidado_organigrama_disponible(intermedios) is None
