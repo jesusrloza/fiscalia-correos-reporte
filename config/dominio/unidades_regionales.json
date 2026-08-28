@@ -17,6 +17,7 @@
       "id": "cjim",
       "tokens_local": ["cjim"],
       "ancla_ue_contains": ["centro de justicia integral", "cjim"],
+      "ancla": "propia",
       "plantillas_ui": [
         {"tokens": ["justicia"], "unidad_informante": "Dirección de Acceso a la Justicia"},
         {"tokens": ["empoderamiento"], "unidad_informante": "Dirección de Empoderamiento"},
@@ -27,23 +28,36 @@
     {
       "id": "dpi",
       "tokens_local": ["dpi"],
-      "ancla_ue_contains": ["coordinacion de policia de investigacion", "coordinación de policía de investigación"]
+      "ancla": "territorial_si_region",
+      "ancla_ue_contains": [
+        "coordinacion de policia de investigacion",
+        "coordinación de policía de investigación",
+        "direccion de polcia de investigacion",
+        "direccion de policia de investigacion"
+      ]
     },
     {
       "id": "enlace",
       "tokens_local": ["enlace"],
+      "ancla": "propia",
       "ancla_ue_contains": ["enlace administrativo", "agencia de invest"]
     }
   ],
+  "ancla_territorial": {
+    "prefer_ur_contains": ["territorial", "operaciones y coordinacion"],
+    "prefer_ue_contains": ["fiscalia regional"],
+    "excluir_ur_contains": ["especializada", "corrupcion", "combate"],
+    "excluir_ue_contains": ["especializada", "corrupcion", "combate"]
+  },
   "oficinas_replicables": [
-    {"local_stem": "carpetas", "nivel": "UI"},
-    {"local_stem": "litigacion", "nivel": "UI"},
-    {"local_stem": "policia", "nivel": "UI"},
-    {"local_stem": "periciales", "nivel": "UI"},
-    {"local_stem": "dpi", "nivel": "UI"},
-    {"local_stem": "bodega.evidencias", "nivel": "UF"},
-    {"local_stem": "dga", "nivel": "UE"},
-    {"local_stem": "subcarpetas", "nivel": "UF"},
-    {"local_stem": "cmasc", "nivel": "UE"}
+    {"local_stem": "carpetas", "nivel": "UI", "ancla": "territorial", "unidad_informante": "Carpetas de Investigación"},
+    {"local_stem": "litigacion", "nivel": "UI", "ancla": "territorial", "unidad_informante": "Litigación"},
+    {"local_stem": "policia", "nivel": "UI", "ancla": "territorial", "unidad_informante": "Policía de Investigación"},
+    {"local_stem": "periciales", "nivel": "UI", "ancla": "territorial", "unidad_informante": "Servicios Periciales"},
+    {"local_stem": "dpi", "nivel": "UI", "ancla": "territorial", "unidad_informante": "Dirección de Policía de Investigación"},
+    {"local_stem": "bodega.evidencias", "nivel": "UF", "ancla": "territorial", "unidad_informante": "Bodega de Evidencias"},
+    {"local_stem": "dga", "nivel": "UI", "ancla": "territorial", "unidad_informante": "Dirección General Administrativa"},
+    {"local_stem": "subcarpetas", "nivel": "UF", "ancla": "territorial", "unidad_informante": "Subdirección de Carpetas"},
+    {"local_stem": "cmasc", "nivel": "UI", "ancla": "territorial", "unidad_informante": "Mecanismos Alternativos de Solución de Controversias"}
   ]
 }

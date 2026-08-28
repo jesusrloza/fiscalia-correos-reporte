@@ -1,7 +1,11 @@
 """Tests del consolidado de organigrama v5."""
 import unittest
 
-from src.fge_reporte.organigrama.consolidado_v5.expansion import expandir_desde_gw, region_desde_local
+from src.fge_reporte.organigrama.consolidado_v5.expansion import (
+    expandir_desde_gw,
+    recargar_config,
+    region_desde_local,
+)
 from src.fge_reporte.organigrama.consolidado_v5.generador import construir_filas_v5, partir_correos
 from src.fge_reporte.organigrama.consolidado_v5.ids import asignar_ids_arbol
 from src.fge_reporte.organigrama.consolidado_v5.limpieza import (
@@ -113,6 +117,99 @@ class TestRegionYExpansion(unittest.TestCase):
         self.assertTrue(all(not e.get("nombre") for e in extras))
 
 
+class TestAnclaTerritorial(unittest.TestCase):
+    """inferido_GW no debe colgarse de fiscalías especializadas."""
+
+    def setUp(self):
+        recargar_config()
+
+    def _filas_v2(self):
+        return [
+            {
+                "unidad_responsable": "Fiscalía Especializada en el Combate a la Corrupción",
+                "unidad_ejecutora": "Unidad de Litigación",
+                "unidad_informante": None,
+                "unidad_final": None,
+                "region": None,
+                "nivel_renglon": "UE",
+                "correos_v2": ["litigacion@fiscaliamichoacan.gob.mx"],
+                "correos_verificados": ["litigacion@fiscaliamichoacan.gob.mx"],
+                "propuestas": [],
+                "origen": "V2 principal",
+            },
+            {
+                "unidad_responsable": "Vicefiscalía de Operaciones y Coordinación Territorial",
+                "unidad_ejecutora": "Fiscalía Regional de Morelia",
+                "unidad_informante": "Litigación",
+                "unidad_final": None,
+                "region": "Morelia",
+                "nivel_renglon": "UI",
+                "correos_v2": ["litigacion.morelia@fiscaliamichoacan.gob.mx"],
+                "correos_verificados": ["litigacion.morelia@fiscaliamichoacan.gob.mx"],
+                "propuestas": [],
+                "origen": "V2 principal",
+            },
+            {
+                "unidad_responsable": "Vicefiscalía de Operaciones y Coordinación Territorial",
+                "unidad_ejecutora": "Fiscalía Regional de Uruapan",
+                "unidad_informante": None,
+                "unidad_final": None,
+                "region": "Uruapan",
+                "nivel_renglon": "UE",
+                "correos_v2": ["fiscaliauruapan@fiscaliamichoacan.gob.mx"],
+                "correos_verificados": ["fiscaliauruapan@fiscaliamichoacan.gob.mx"],
+                "propuestas": [],
+                "origen": "V2 principal",
+            },
+        ]
+
+    def test_litigacion_regional_no_hereda_corrupcion(self):
+        gw = {
+            "litigacion@fiscaliamichoacan.gob.mx",
+            "litigacion.morelia@fiscaliamichoacan.gob.mx",
+            "litigacion.uruapan@fiscaliamichoacan.gob.mx",
+        }
+        extras = expandir_desde_gw(self._filas_v2(), gw)
+        uruapan = [
+            e for e in extras
+            if any("litigacion.uruapan" in c for c in (e.get("correos_verificados") or []))
+        ]
+        self.assertEqual(len(uruapan), 1)
+        ur = (uruapan[0].get("unidad_responsable") or "").lower()
+        ue = (uruapan[0].get("unidad_ejecutora") or "").lower()
+        self.assertIn("territorial", ur)
+        self.assertNotIn("corrupcion", ur)
+        self.assertIn("uruapan", ue)
+        self.assertIn("regional", ue)
+
+    def test_dpi_regional_va_a_fiscalia_regional(self):
+        filas = self._filas_v2() + [{
+            "unidad_responsable": "Vicefiscalía de Inteligencia e Invest. Criminal",
+            "unidad_ejecutora": "Coordinación de Policía de Investigación",
+            "unidad_informante": None,
+            "unidad_final": None,
+            "region": None,
+            "nivel_renglon": "UE",
+            "correos_v2": ["policiainvestigacion@fiscaliamichoacan.gob.mx"],
+            "correos_verificados": ["policiainvestigacion@fiscaliamichoacan.gob.mx"],
+            "propuestas": [],
+            "origen": "V2 principal",
+        }]
+        gw = {
+            "policiainvestigacion@fiscaliamichoacan.gob.mx",
+            "dpi.uruapan@fiscaliamichoacan.gob.mx",
+            "dpi.femicidios@fiscaliamichoacan.gob.mx",
+        }
+        extras = expandir_desde_gw(filas, gw)
+        por_mail = {e["correos_verificados"][0]: e for e in extras}
+        regional = por_mail["dpi.uruapan@fiscaliamichoacan.gob.mx"]
+        self.assertIn("territorial", (regional.get("unidad_responsable") or "").lower())
+        self.assertIn("uruapan", (regional.get("unidad_ejecutora") or "").lower())
+        especial = por_mail["dpi.femicidios@fiscaliamichoacan.gob.mx"]
+        ue_esp = especial.get("unidad_ejecutora") or ""
+        self.assertIn("investigaci", ue_esp.lower())
+
+
 class TestConstruirFilasV5(unittest.TestCase):
     def test_renglon_sin_ue_conteo_se_conserva(self):
         filas_v2 = [{
@@ -164,6 +261,8 @@ class TestConstruirFilasV5(unittest.TestCase):
         ]
         self.assertEqual(jiquilpan[0]["origen"], "inferido_GW")
         self.assertEqual(jiquilpan[0]["region"], "Jiquilpan")
+        self.assertIn("jiquilpan", (jiquilpan[0].get("unidad_ejecutora") or "").lower())
+        self.assertNotIn("corrupcion", (jiquilpan[0].get("unidad_responsable") or "").lower())
 
 
 class TestReporteIndependiente(unittest.TestCase):

@@ -94,13 +94,118 @@ def _es_area(local: str, indice_nominales: dict, tokens_unidad: set[str]) -> boo
     return clasif == "area"
 
 
+def _blob_fila(fila: dict, claves=None) -> str:
+    claves = claves or (
+        "unidad_responsable", "unidad_ejecutora", "unidad_informante", "unidad_final",
+    )
+    return " ".join(_norm(fila.get(k)) for k in claves)
+
+
+def _es_excluida(fila: dict, cfg: dict) -> bool:
+    ancla = cfg.get("ancla_territorial") or {}
+    ur = _norm(fila.get("unidad_responsable"))
+    ue = _norm(fila.get("unidad_ejecutora"))
+    if any(x in ur for x in ancla.get("excluir_ur_contains") or []):
+        return True
+    if any(x in ue for x in ancla.get("excluir_ue_contains") or []):
+        return True
+    return False
+
+
+def _coincide_region_en_texto(texto: str, region_nombre: str, cfg: dict) -> bool:
+    blob = _norm(texto).replace(" ", "")
+    if not blob or not region_nombre:
+        return False
+    if _norm(region_nombre).replace(" ", "") in blob:
+        return True
+    for reg in cfg.get("regiones") or []:
+        if reg["nombre"] != region_nombre:
+            continue
+        for alias in reg.get("aliases") or []:
+            a = _norm(alias).replace(" ", "")
+            if len(a) >= 4 and a in blob:
+                return True
+    return False
+
+
+def _ur_territorial(filas: list[dict], cfg: dict) -> str | None:
+    ancla = cfg.get("ancla_territorial") or {}
+    prefer = ancla.get("prefer_ur_contains") or []
+    for fila in filas:
+        if _es_excluida(fila, cfg):
+            continue
+        ur = _norm(fila.get("unidad_responsable"))
+        if any(p in ur for p in prefer):
+            return fila.get("unidad_responsable")
+    for fila in filas:
+        if _es_excluida(fila, cfg):
+            continue
+        if "fiscalia regional" in _norm(fila.get("unidad_ejecutora")):
+            return fila.get("unidad_responsable")
+    return None
+
+
+def _buscar_fiscalia_regional(filas: list[dict], region: str, cfg: dict) -> dict | None:
+    """UE Fiscalía Regional de {región}, descartando fiscalías especializadas."""
+    if not region:
+        return None
+    ancla = cfg.get("ancla_territorial") or {}
+    prefer_ue = ancla.get("prefer_ue_contains") or ["fiscalia regional"]
+    candidatas = []
+    for fila in filas:
+        if _es_excluida(fila, cfg):
+            continue
+        ue = fila.get("unidad_ejecutora") or ""
+        ur = fila.get("unidad_responsable") or ""
+        if not any(p in _norm(ue) or p in _norm(ur) for p in prefer_ue):
+            continue
+        if not (
+            _coincide_region_en_texto(ue, region, cfg)
+            or _coincide_region_en_texto(ur, region, cfg)
+        ):
+            continue
+        candidatas.append(fila)
+    if not candidatas:
+        return None
+    for fila in candidatas:
+        if not fila.get("unidad_informante") and not fila.get("unidad_final"):
+            return fila
+    return candidatas[0]
+
+
+def _etiqueta_stem(stem: str, cfg: dict) -> str | None:
+    for oficina in cfg.get("oficinas_replicables") or []:
+        if oficina.get("local_stem") == stem:
+            return oficina.get("unidad_informante")
+    return None
+
+
+def _ancla_territorial_region(
+    filas: list[dict],
+    region: str,
+    cfg: dict,
+    *,
+    unidad_informante: str | None = None,
+    unidad_final: str | None = None,
+) -> dict:
+    """UR territorial + UE fiscalía regional; no clona fiscalías especializadas."""
+    regional = _buscar_fiscalia_regional(filas, region, cfg)
+    ur = (regional or {}).get("unidad_responsable") or _ur_territorial(filas, cfg)
+    ue = (regional or {}).get("unidad_ejecutora")
+    if not ue and region:
+        ue = f"Fiscalía Regional de {region}"
+    return {
+        "unidad_responsable": ur,
+        "unidad_ejecutora": ue,
+        "unidad_informante": unidad_informante,
+        "unidad_final": unidad_final,
+    }
+
+
 def _buscar_ancla(filas: list[dict], fragmentos: list[str]) -> dict | None:
     frags = [_norm(f) for f in fragmentos if f]
     for fila in filas:
-        blob = " ".join(
-            _norm(fila.get(k))
-            for k in ("unidad_responsable", "unidad_ejecutora", "unidad_informante", "unidad_final")
-        )
+        blob = _blob_fila(fila)
         if any(f in blob for f in frags):
             return fila
     return None
@@ -194,7 +299,7 @@ def expandir_desde_gw(
 
     # Familias (cjim, dpi, enlace)
     for familia in cfg.get("familias") or []:
-        ancla = _buscar_ancla(filas, familia.get("ancla_ue_contains") or [])
+        ancla_propia = _buscar_ancla(filas, familia.get("ancla_ue_contains") or [])
         tokens = familia.get("tokens_local") or []
         for email in sorted(gw_norm):
             if email in cubiertos:
@@ -209,22 +314,32 @@ def expandir_desde_gw(
             uf = None
             if local.startswith("subd.") and ui:
                 uf = "Subdirección"
-            row = _clonar_base(
-                ancla,
-                unidad_informante=ui,
-                unidad_final=uf,
-                region=region,
+            usar_territorial = (
+                familia.get("ancla") == "territorial_si_region" and region
             )
-            if familia["id"] == "dpi" and not ui:
-                row["unidad_informante"] = "Dirección de Policía de Investigación"
+            if usar_territorial:
+                if familia["id"] == "dpi" and not ui:
+                    ui = "Dirección de Policía de Investigación"
+                jer = _ancla_territorial_region(
+                    filas, region, cfg, unidad_informante=ui, unidad_final=uf,
+                )
+                row = _clonar_base(None, region=region, **jer)
+            else:
+                row = _clonar_base(
+                    ancla_propia,
+                    unidad_informante=ui,
+                    unidad_final=uf,
+                    region=region,
+                )
+                if familia["id"] == "dpi" and not ui:
+                    row["unidad_informante"] = "Dirección de Policía de Investigación"
             _emit(email, row)
 
-    # Stems {oficina}.{region}
-    stems = sorted(
-        (o["local_stem"] for o in cfg.get("oficinas_replicables") or []),
-        key=len,
-        reverse=True,
-    )
+    # Stems {oficina}.{region} → vicefiscalía territorial + fiscalía regional
+    oficinas_por_stem = {
+        o["local_stem"]: o for o in (cfg.get("oficinas_replicables") or [])
+    }
+    stems = sorted(oficinas_por_stem.keys(), key=len, reverse=True)
     aliases = _aliases_region_ordenados(cfg)
     for email in sorted(gw_norm):
         if email in cubiertos:
@@ -243,33 +358,14 @@ def expandir_desde_gw(
                 break
         if not stem:
             continue
-        plantilla = None
-        for fila in filas:
-            for e in _emails_fila(fila):
-                loc_e = e.split("@")[0]
-                if loc_e == stem or loc_e.startswith(stem + "."):
-                    plantilla = fila
-                    break
-            if plantilla:
-                break
-        if plantilla is None:
-            for fila in filas:
-                blob = " ".join(
-                    _norm(fila.get(k))
-                    for k in ("unidad_informante", "unidad_ejecutora", "unidad_final")
-                )
-                if stem.replace(".", " ") in blob or stem in blob.replace(" ", ""):
-                    plantilla = fila
-                    break
-        row = _clonar_base(plantilla, region=region)
-        if plantilla:
-            row["unidad_informante"] = plantilla.get("unidad_informante")
-            row["unidad_ejecutora"] = plantilla.get("unidad_ejecutora")
-            row["unidad_responsable"] = plantilla.get("unidad_responsable")
-            row["unidad_final"] = plantilla.get("unidad_final")
-        else:
-            row["unidad_ejecutora"] = stem
-            row["unidad_responsable"] = row.get("unidad_responsable")
+        oficina = oficinas_por_stem.get(stem) or {}
+        etiqueta = oficina.get("unidad_informante") or _etiqueta_stem(stem, cfg)
+        uf = etiqueta if oficina.get("nivel") == "UF" else None
+        ui = None if uf else etiqueta
+        jer = _ancla_territorial_region(
+            filas, region, cfg, unidad_informante=ui, unidad_final=uf,
+        )
+        row = _clonar_base(None, region=region, **jer)
         _emit(email, row)
 
     return extras
