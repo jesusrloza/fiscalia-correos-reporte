@@ -5,7 +5,7 @@ from collections import deque
 
 from src.fge_reporte.core.config_loader import AppConfig, ReportDef
 
-_INSUMOS = {"google_workspace", "rrhh_personal", "rrhh_estructura", "organigrama_v2"}
+_INSUMOS = {"google_workspace", "rrhh_personal", "rrhh_estructura", "organigrama"}
 
 
 def _deps_transitivos(reportes: dict[str, ReportDef], root_id: str, visitados: set[str]) -> set[str]:

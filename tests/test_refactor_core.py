@@ -27,7 +27,7 @@ def test_validar_schema_sin_errores():
 def test_resolver_orden_topologico():
     config = cargar_config()
     orden = resolver_orden(config)
-    assert orden.index("consolidado_organigrama") < orden.index("organigrama_cruce")
+    assert orden.index("organigrama_clasificados") < orden.index("organigrama_cruce")
     assert orden.index("estructura_cruce") < orden.index("estructura_pendientes")
 
 

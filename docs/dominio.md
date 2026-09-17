@@ -11,7 +11,7 @@ Reglas de negocio del cruce RRHH ↔ Google Workspace y de la nomenclatura de co
 | **Correo nominal** | Cuenta personal del titular o colaborador |
 | **Unidad efectiva** | Unidad de análisis según nivel UR / UE / UI / UF |
 | **Estado del cruce** | Calidad del match entre fuentes: `exacto`, `aproximado`, `sin_cruce` |
-| **Cruce estructura** | Match ESTRUCTURA RRHH ↔ propuesta V2 organigrama |
+| **Cruce estructura** | Match ESTRUCTURA RRHH ↔ catálogo organigrama v5 |
 
 ## Cadena de identidad
 
@@ -84,24 +84,24 @@ Revisión: abrir Dudosos → verificar en Google Admin → si aplica, agregar `p
 | Mixto (nominal + área) | Sí (se usan los de área para métricas) |
 | Sin correo | No |
 
-Las celdas del consolidado pueden traer varios correos separados por `,`, `;` o ` y `. El parser expande cada uno a una fila antes de clasificar.
+Las celdas de **Correos Verificados en Google** pueden traer varios correos separados por `,`, `;` o ` y `. El parser expande cada uno a una fila antes de clasificar. Las **Propuestas** no entran a esa clasificación: se usan en pendientes y `sin_correo_area`.
 
 ---
 
-## Auditoría del Excel V2
+## Auditoría del catálogo v5
 
-Calidad de datos del organigrama FGE **antes** de fiarse del consolidado. Reporte `errores_estructura` (default `enabled: false`).
+Calidad de datos del Excel de organigrama en `inputs/organigrama/`. Reporte `errores_estructura` (default `enabled: false`).
 
 ```bash
 # Encender en config/reportes.yaml: errores_estructura.enabled: true
 fiscalia-reporte run --solo errores_estructura
 ```
 
-Si hay User Download en `inputs/google_workspace/`, el handler cruza también contra GW (`propuesta_sin_gw`, `recuperable_normalizacion`). Si no hay GW, solo audita el Excel.
+Si hay User Download en `inputs/google_workspace/`, el handler cruza también contra GW (`verificado_ausente_gw`, `propuesta_ya_en_gw`, `recuperable_normalizacion`). Si no hay GW, solo audita el Excel.
 
 Salida: `outputs/organigrama/errores/errores_estructura_YYYYMMDD.json`.
 
-Cada hallazgo: `fila_excel`, `columna`, `columna_num`, `codigo`, `severidad`, `mensaje`, `valor_actual`, `valor_sugerido`, `unidad_*`.
+Cada hallazgo: `fila_excel`, `columna`, `codigo`, `severidad`, `mensaje`, `valor_actual`, `valor_sugerido`, `unidad_*`.
 
 ### Catálogo de códigos
 
@@ -112,11 +112,10 @@ Cada hallazgo: `fila_excel`, `columna`, `columna_num`, `codigo`, `severidad`, `m
 | `correo_malformado` | error | Texto con `@` que no parsea como correo |
 | `caracter_invalido_correo` | error | Acentos u otros no-ASCII en la parte local |
 | `separador_faltante` | warning | Varios correos sin coma, `;` o ` y ` |
-| `correo_duplicado_columnas` | warning | Mismo correo en `correo` y `alias` |
 | `correo_duplicado_global` | info | Mismo correo en renglones distintos |
-| `propuesta_sin_gw` | info | En estructura pero no en User Download (solo con GW) |
+| `verificado_ausente_gw` | warning | En Correos Verificados pero no en User Download (solo con GW) |
+| `propuesta_ya_en_gw` | info | Propuesta que ya existe en Google Admin (solo con GW) |
 | `recuperable_normalizacion` | warning | Verificable en GW solo tras corregir dominio (solo con GW) |
-| `fila_resumen` | info | Fila de totales; se omite en el pipeline |
-| `conteo_registros` | warning | Renglones útiles ≠ 240 |
+| `nivel_inconsistente` | warning | Nivel Renglón no coincide con las unidades llenas |
 
-Flujo: habilitar el reporte → corregir el Excel V2 → `fiscalia-reporte run` regenera consolidado y organigrama.
+Flujo: habilitar el reporte → corregir el Excel v5 en Drive → sustituir el archivo en `inputs/organigrama/` → `fiscalia-reporte run`.

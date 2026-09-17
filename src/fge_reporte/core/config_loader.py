@@ -140,5 +140,5 @@ _INSUMOS_VIRTUALES = {
     "google_workspace",
     "rrhh_personal",
     "rrhh_estructura",
-    "organigrama_v2",
+    "organigrama",
 }

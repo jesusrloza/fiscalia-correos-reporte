@@ -8,12 +8,12 @@ Fuente de verdad de IDs, `enabled` y rutas: [`config/reportes.yaml`](../config/r
 inputs/
   google_workspace/   User_Download_*.xlsx (un solo archivo)
   rrhh/               PERSONAL ACTIVO.xlsx, ESTRUCTURA.xlsx
-  organigrama/        FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx
+  organigrama/        FGE_Correos_Organigrama_Consolidado_v5.xlsx
 ```
 
 Dejar **un solo** User Download en `google_workspace/` (la auto-detección elige por nombre alfabético). `PERSONAL ACTIVO.xlsx` se prefiere sobre `UsuariosActivos RH.xlsx`.
 
-Los intermedios (consolidado v4, JSON) no van aquí: salen a `outputs/intermedios/organigrama/`.
+El catálogo v5 se descarga de Drive y se sustituye cuando el equipo lo actualice. No se regenera en `outputs/`.
 
 ### User_Download_*.xlsx
 
@@ -42,13 +42,15 @@ Reportes: `triada_*`, `politicas_infractores`. Adscripciones cortas → ruta lar
 
 Reportes: `estructura_*`, `politicas_infractores`, enriquecimiento de `organigrama_sin_correo_area`. Puestos: [`config/puestos_estructura.json`](../config/puestos_estructura.json).
 
-### FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx
+### FGE_Correos_Organigrama_Consolidado_v5.xlsx
 
 | Campo | Valor |
 |-------|-------|
-| **Origen** | DGTIPE — propuesta organigrama y nomenclatura |
+| **Origen** | Catálogo compartido en Drive (correos de área del organigrama) |
+| **Fuente de verdad para** | Unidades UR/UE/UI/UF, correos verificados en Google y propuestas |
+| **Columnas clave** | ID, unidades, titular, Nivel Renglón, Correos Verificados en Google, Propuestas, Origen |
 
-Reportes: `consolidado_organigrama`, `estructura_cruce`, `politicas_infractores`.
+Reportes: `organigrama_*`, `estructura_cruce`, `errores_estructura`. El cruce vivo con GW usa el User Download; las propuestas alimentan pendientes y `sin_correo_area`.
 
 ---
 
@@ -69,7 +71,7 @@ Patrones de puesto: [`config/dominio/triada.json`](../config/dominio/triada.json
 
 ### Organigrama (`outputs/organigrama/`)
 
-Unidades del organigrama con correo de área, verificado en GW. Dependen del consolidado intermedio (abajo). El universo lo define `organigrama_nivel` (`UR` / `UE` / `UI` / `UF`).
+Unidades del organigrama con correo de área, verificado en GW. El universo lo define `organigrama_nivel` (`UR` / `UE` / `UI` / `UF`). El catálogo v5 en `inputs/organigrama/` es el insumo directo.
 
 | Archivo | Audiencia | Uso |
 |---------|-----------|-----|
@@ -86,7 +88,7 @@ Clasificación: [dominio.md](dominio.md#clasificación-área-vs-nominal).
 
 ### Estructura RRHH (`outputs/estructura/`)
 
-Plantilla `ESTRUCTURA.xlsx` cruzada con propuesta V2 y GW. Columnas de cruce en español: `Estado del cruce`, `Similitud del cruce`.
+Plantilla `ESTRUCTURA.xlsx` cruzada con el catálogo v5 y GW. Columnas de cruce en español: `Estado del cruce`, `Similitud del cruce`.
 
 | Archivo | Audiencia | Uso |
 |---------|-----------|-----|
@@ -109,18 +111,15 @@ Reglas en [`config/politicas_correo.json`](../config/politicas_correo.json).
 
 ### Intermedios (`outputs/intermedios/organigrama/`)
 
-Generados por `consolidado_organigrama` (se ejecuta solo antes de `organigrama_*` por dependencias).
+Ya no se genera consolidado v4/v5. Solo debug si se habilita `unidades_efectivas_debug`:
 
 | Archivo | Consumido por |
 |---------|---------------|
-| `estructura_fge.json` | el mismo consolidado |
-| `FGE_Correos_Organigrama_Consolidado_v4.xlsx` | `organigrama_*` |
-| `FGE_Correos_Organigrama_Consolidado_v5.xlsx` | propuesta Drive (no alimenta reportes aún) |
 | `unidades_efectivas.csv` | debug (`unidades_efectivas_debug` o `debug: true`) |
 
 ### Diagnóstico (`outputs/organigrama/errores/`)
 
-`errores_estructura` (default `enabled: false`): `errores_estructura_YYYYMMDD.json`. Ver [dominio.md](dominio.md#auditoría-del-excel-v2).
+`errores_estructura` (default `enabled: false`): `errores_estructura_YYYYMMDD.json`. Ver [dominio.md](dominio.md#auditoría-del-catálogo-v5).
 
 ---
 

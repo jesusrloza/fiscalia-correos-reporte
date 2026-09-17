@@ -14,7 +14,7 @@ fiscalia-reporte run
 |-----------|-----------|
 | [guia-operativa.md](guia-operativa.md) | Insumos, validar, run, `--solo`, `enabled`, qué Excel abrir |
 | [insumos-y-salidas.md](insumos-y-salidas.md) | Fichas de `inputs/` y mapa de `outputs/` |
-| [dominio.md](dominio.md) | Glosario, identidad, clasificación área/nominal, auditoría V2 |
+| [dominio.md](dominio.md) | Glosario, identidad, clasificación área/nominal, auditoría v5 |
 | [arquitectura.md](arquitectura.md) | Árbol del repo, orquestador, convenciones |
 
 Catálogo de reportes: [`config/reportes.yaml`](../config/reportes.yaml)

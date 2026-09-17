@@ -8,7 +8,7 @@ from src.fge_reporte.organigrama.email_classifier import (
     clasificar_correo,
     construir_indice_nominales_gw,
 )
-from src.fge_reporte.organigrama.consolidado.estructura import normalizar_email_institucional
+from src.fge_reporte.organigrama.email_parser import normalizar_email_institucional
 
 
 def _tokens_centro(centro: str, adscripcion: str) -> set[str]:

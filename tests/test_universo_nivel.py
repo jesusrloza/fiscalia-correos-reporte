@@ -8,47 +8,26 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.fge_reporte.organigrama.consolidado.estructura import leer_filas
 from src.fge_reporte.organigrama.hierarchy import filtrar_universo_nivel
 from src.fge_reporte.organigrama.analyzer import metricas_cobertura_area
+from src.fge_reporte.organigrama.loader import cargar_organigrama
 
-ESTRUCTURA_INPUTS = ROOT / "inputs/organigrama/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
-ESTRUCTURA_TMP = (
-    ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
-)
-TOTAL_REGISTROS_ESPERADO = 240
+ORGANIGRAMA_V5 = ROOT / "inputs/organigrama/FGE_Correos_Organigrama_Consolidado_v5.xlsx"
 
 
-def _estructura_disponible() -> Path | None:
-    for ruta in (ESTRUCTURA_INPUTS, ESTRUCTURA_TMP):
-        if ruta.exists():
-            return ruta
-    return None
-
-
-@unittest.skipUnless(_estructura_disponible(), "requiere Excel de estructura")
-class TestNivelRenglonExtraccion(unittest.TestCase):
+@unittest.skipUnless(ORGANIGRAMA_V5.exists(), "requiere catálogo organigrama v5")
+class TestCargaOrganigramaV5(unittest.TestCase):
     def setUp(self):
-        self.filas = leer_filas(_estructura_disponible())
+        self.df = cargar_organigrama(ruta=ORGANIGRAMA_V5)
 
-    def test_total_registros(self):
-        self.assertEqual(len(self.filas), TOTAL_REGISTROS_ESPERADO)
+    def test_tiene_renglones_y_niveles(self):
+        self.assertGreater(len(self.df), 0)
+        self.assertIn("UF", set(self.df["nivel_renglon"]))
+        self.assertIn("propuestas", self.df.columns)
+        self.assertIn("correos_raw", self.df.columns)
 
-    def test_distribucion_uf(self):
-        conteo = {}
-        for f in self.filas:
-            nr = f["nivel_renglon"]
-            conteo[nr] = conteo.get(nr, 0) + 1
-        self.assertGreater(conteo.get("UF", 0), 50)
-        self.assertEqual(sum(conteo.values()), TOTAL_REGISTROS_ESPERADO)
-
-    def test_extincion_dominio_no_es_uf(self):
-        dominio = [
-            f for f in self.filas
-            if "dominio" in str(f.get("unidad_informante", "")).lower()
-        ]
-        self.assertTrue(dominio)
-        self.assertNotEqual(dominio[0]["nivel_renglon"], "UF")
+    def test_no_asume_conteo_fijo(self):
+        self.assertGreater(len(self.df), 50)
 
 
 class TestFiltrarUniversoNivel(unittest.TestCase):

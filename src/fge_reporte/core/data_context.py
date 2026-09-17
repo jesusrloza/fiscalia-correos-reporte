@@ -11,7 +11,7 @@ import pandas as pd
 from config import INPUTS_DIR, RRHH_HEADER_ROW
 from src.fge_reporte.common.gw_loader import (
     cargar_user_download,
-    detectar_archivo_estructura,
+    detectar_archivo_organigrama,
     detectar_archivo_estructura_rrhh,
     detectar_archivo_rrhh_personal,
     preparar_nombres_user_download,
@@ -67,12 +67,12 @@ class DataContext:
             self._cache["rrhh_estructura"] = df
         return self._cache["rrhh_estructura"]
 
-    def organigrama_v2_path(self) -> Path:
-        if "organigrama_v2_path" not in self._cache:
-            archivo = self.config.inputs.get("organigrama_v2")
-            arg = None if archivo == "auto" else archivo
-            self._cache["organigrama_v2_path"] = detectar_archivo_estructura(self.inputs_dir, arg)
-        return self._cache["organigrama_v2_path"]
+    def organigrama_path(self) -> Path:
+        if "organigrama_path" not in self._cache:
+            archivo = self.config.inputs.get("organigrama")
+            arg = None if archivo in (None, "auto") else archivo
+            self._cache["organigrama_path"] = detectar_archivo_organigrama(self.inputs_dir, arg)
+        return self._cache["organigrama_path"]
 
     def validar_insumos(self, requeridos: set[str]) -> list[str]:
         errores: list[str] = []
@@ -85,8 +85,8 @@ class DataContext:
                     detectar_archivo_rrhh_personal(self.inputs_dir, None)
                 elif insumo == "rrhh_estructura":
                     detectar_archivo_estructura_rrhh(self.inputs_dir, None)
-                elif insumo == "organigrama_v2":
-                    detectar_archivo_estructura(self.inputs_dir, None)
+                elif insumo == "organigrama":
+                    detectar_archivo_organigrama(self.inputs_dir, None)
             except FileNotFoundError as e:
                 errores.append(str(e))
         return errores

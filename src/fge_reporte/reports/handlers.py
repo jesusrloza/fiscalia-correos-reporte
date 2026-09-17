@@ -7,7 +7,6 @@ import pandas as pd
 
 from config import (
     INPUTS_DIR,
-    ORGANIGRAMA_HEADER_ROW,
     PATRONES_TRIADA,
     EXCLUSIONES_PUESTO,
     PERIODOS_ACCESO,
@@ -16,10 +15,9 @@ from config import (
     UMBRAL_MATCHING,
 )
 from src.fge_reporte.common.funnel import analizar_embudo
-from src.fge_reporte.common.gw_loader import detectar_user_download
 from src.fge_reporte.core.rules.evaluators import get_evaluator
 from src.fge_reporte.estructura.analyzer import analizar_cobertura, metricas_resumen, resumen_por_dimension
-from src.fge_reporte.estructura.crosswalk_v2 import aplicar_crosswalk
+from src.fge_reporte.estructura.crosswalk import aplicar_crosswalk
 from src.fge_reporte.estructura.duplicados import _guardar_excel
 from src.fge_reporte.estructura.excel_reporter import (
     generar_excel_cruce as generar_excel_cruce_estructura,
@@ -32,8 +30,6 @@ from src.fge_reporte.organigrama.analyzer import (
     metricas_cobertura_area,
     preparar_unidades_para_embudo,
 )
-from src.fge_reporte.organigrama.consolidado.runner import ejecutar_generacion_consolidado
-from src.fge_reporte.organigrama.consolidado_v5.runner import ejecutar_generacion_v5
 from src.fge_reporte.organigrama.email_classifier import agregar_por_unidad, clasificar_correos
 from src.fge_reporte.organigrama.email_parser import expandir_correos
 from src.fge_reporte.organigrama.excel_reporter import (
@@ -114,7 +110,7 @@ def _asegurar_organigrama(ctx: RunContext) -> dict:
         return cached
 
     nivel = _nivel(ctx)
-    df_unidades = cargar_organigrama(INPUTS_DIR, None, ORGANIGRAMA_HEADER_ROW, nivel=nivel)
+    df_unidades = cargar_organigrama(INPUTS_DIR, None, nivel=nivel)
     df_correos = expandir_correos(df_unidades)
     df_gw = ctx.data.google_workspace()
     df_correos_clas = clasificar_correos(df_correos, df_gw, df_unidades)
@@ -149,22 +145,6 @@ def _paths_brechas(ctx: RunContext) -> tuple[Path, Path]:
     p_sin = cfg.resolver_ruta_output(r_sin.outputs[0].path, ctx.fecha_ref) if r_sin else ctx.output_path()
     p_acc = cfg.resolver_ruta_output(r_acc.outputs[0].path, ctx.fecha_ref) if r_acc else p_sin
     return p_sin, p_acc
-
-
-def run_consolidado_organigrama(ctx: RunContext) -> list[Path]:
-    stats = ejecutar_generacion_consolidado(verbose=ctx.verbose)
-    paths = []
-    if stats.get("json"):
-        paths.append(ctx.registrar(Path(stats["json"])))
-    if stats.get("salida"):
-        paths.append(ctx.registrar(Path(stats["salida"])))
-    return paths
-
-
-def run_consolidado_organigrama_v5(ctx: RunContext) -> list[Path]:
-    stats = ejecutar_generacion_v5(verbose=ctx.verbose, df_gw=ctx.data.google_workspace())
-    ruta = Path(stats["salida"])
-    return [ctx.registrar(ruta)]
 
 
 def run_triada_resumen(ctx: RunContext) -> list[Path]:
@@ -324,13 +304,12 @@ def run_correccion_masiva_generica(ctx: RunContext) -> list[Path]:
 
 
 def run_errores_estructura(ctx: RunContext) -> list[Path]:
-    from src.fge_reporte.organigrama.consolidado.generador import cargar_correos_google
-    from src.fge_reporte.organigrama.consolidado.validacion_estructura import auditar_estructura, guardar_reporte
+    from src.fge_reporte.organigrama.validacion import auditar_estructura, guardar_reporte
 
-    ruta_est = ctx.data.organigrama_v2_path()
+    ruta_est = ctx.data.organigrama_path()
     try:
-        ruta_gw = detectar_user_download(INPUTS_DIR, None)
-        correos_gw = cargar_correos_google(ruta_gw)
+        df_gw = ctx.data.google_workspace()
+        correos_gw = set(df_gw["email"].dropna().astype(str).str.strip().str.lower())
     except FileNotFoundError:
         correos_gw = None
     reporte = auditar_estructura(ruta_est, correos_gw)
@@ -341,15 +320,13 @@ def run_errores_estructura(ctx: RunContext) -> list[Path]:
 
 def run_unidades_efectivas_debug(ctx: RunContext) -> list[Path]:
     nivel = _nivel(ctx)
-    df = cargar_organigrama(INPUTS_DIR, None, ORGANIGRAMA_HEADER_ROW, nivel=nivel)
+    df = cargar_organigrama(INPUTS_DIR, None, nivel=nivel)
     ruta = ctx.registrar(ctx.output_path())
     df.to_csv(ruta, index=False, encoding="utf-8-sig")
     return [ruta]
 
 
 HANDLERS = {
-    "consolidado_organigrama": run_consolidado_organigrama,
-    "consolidado_organigrama_v5": run_consolidado_organigrama_v5,
     "triada_resumen": run_triada_resumen,
     "triada_cruce": run_triada_cruce,
     "triada_cruce_dudoso": run_triada_cruce_dudoso,

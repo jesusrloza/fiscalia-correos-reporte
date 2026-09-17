@@ -9,7 +9,7 @@ Colocar **un solo** archivo de cada tipo:
 - `inputs/google_workspace/User_Download_*.xlsx`
 - `inputs/rrhh/PERSONAL ACTIVO.xlsx` (o `UsuariosActivos RH.xlsx`)
 - `inputs/rrhh/ESTRUCTURA.xlsx`
-- `inputs/organigrama/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx`
+- `inputs/organigrama/FGE_Correos_Organigrama_Consolidado_v5.xlsx`
 
 Detalle de columnas y reportes que los usan: [insumos-y-salidas.md](insumos-y-salidas.md).
 
@@ -56,7 +56,7 @@ Ejemplos frecuentes:
 | Duplicados | `estructura_duplicados_area`, `estructura_duplicados_persona`, `estructura_area_y_nominal` |
 | CSV carga masiva | `estructura_carga_masiva`, `organigrama_carga_masiva` |
 | PDFs ejecutivos | `triada_pdf`, `organigrama_pdf` |
-| Auditoría Excel V2 | `errores_estructura` (default `false`) |
+| Auditoría catálogo v5 | `errores_estructura` (default `false`) |
 | Debug universo | `unidades_efectivas_debug` (o `debug: true` en el YAML) |
 
 Para excluir personal triada en duplicados por persona: regla compartida `excluir_triada` (ya referenciada en ese reporte).

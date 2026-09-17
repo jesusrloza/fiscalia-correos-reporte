@@ -1,12 +1,17 @@
-"""Tests de detección de insumos (RRHH, GW, consolidado organigrama)."""
+"""Tests de detección de insumos (RRHH, GW, organigrama v5)."""
 from pathlib import Path
-from unittest.mock import patch
 
 import pandas as pd
 import pytest
 from openpyxl import Workbook
 
 from config import RRHH_HEADER_ROW, RRHH_PERSONAL_FILE
+
+_ENCABEZADOS_V5 = [
+    "ID", "Unidad Responsable", "Unidad Ejecutora", "Unidad Informante", "Unidad Final",
+    "Región", "Nombre(s)", "Ap. Paterno", "Ap. Materno", "Nivel Renglón",
+    "Correos Verificados en Google", "Propuestas", "Origen",
+]
 
 
 def _escribir_rrhh_personal(ruta: Path) -> None:
@@ -19,11 +24,15 @@ def _escribir_rrhh_personal(ruta: Path) -> None:
     wb.save(ruta)
 
 
-def _escribir_estructura_v2(ruta: Path) -> None:
+def _escribir_organigrama_v5(ruta: Path) -> None:
     wb = Workbook()
     ws = wb.active
-    ws.append(["Unidad Responsable", "Correos verificados"])
-    ws.append(["UR-1", "area@fiscaliamichoacan.gob.mx"])
+    ws.append(_ENCABEZADOS_V5)
+    ws.append([
+        "01", "UR-1", None, None, None, "Morelia",
+        "Ana", "Perez", "Lopez", "UR",
+        "area@fiscaliamichoacan.gob.mx", None, "V5",
+    ])
     wb.save(ruta)
 
 
@@ -46,7 +55,7 @@ def _layout_insumos(base: Path, *, con_rrhh: bool = True) -> Path:
     org_dir.mkdir(parents=True)
     gw_dir.mkdir(parents=True)
 
-    _escribir_estructura_v2(org_dir / "FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx")
+    _escribir_organigrama_v5(org_dir / "FGE_Correos_Organigrama_Consolidado_v5.xlsx")
     _escribir_user_download(gw_dir / "User_Download_test.csv")
     if con_rrhh:
         _escribir_rrhh_personal(rrhh_dir / RRHH_PERSONAL_FILE)
@@ -54,7 +63,7 @@ def _layout_insumos(base: Path, *, con_rrhh: bool = True) -> Path:
 
 
 class TestDeteccionRRHH:
-    def test_prefer_usuarios_activos_sobre_estructura_v2(self, tmp_path, monkeypatch):
+    def test_prefer_usuarios_activos_sobre_organigrama(self, tmp_path, monkeypatch):
         import config
         from src.fge_reporte.common import gw_loader
 
@@ -71,7 +80,7 @@ class TestDeteccionRRHH:
         ruta = gw_loader.detectar_archivo_rrhh_personal(inputs)
         assert ruta.name == RRHH_PERSONAL_FILE
 
-    def test_sin_usuarios_activos_no_usa_v2(self, tmp_path, monkeypatch):
+    def test_sin_usuarios_activos_no_usa_organigrama(self, tmp_path, monkeypatch):
         import config
         from src.fge_reporte.common import gw_loader
 
@@ -116,43 +125,26 @@ class TestDeteccionGW:
         assert ruta.parent.name == "google_workspace"
 
 
-class TestConsolidadoOrganigrama:
-    def test_ejecutar_generacion_consolidado_con_insumos(self, tmp_path, monkeypatch):
+class TestDeteccionOrganigrama:
+    def test_detecta_v5_en_inputs_organigrama(self, tmp_path, monkeypatch):
         import config
-        from src.fge_reporte.organigrama.consolidado.runner import ejecutar_generacion_consolidado
+        from src.fge_reporte.common import gw_loader
 
         inputs = _layout_insumos(tmp_path)
-        intermedios = tmp_path / "outputs" / "intermedios" / "organigrama"
-        intermedios.mkdir(parents=True)
-
         monkeypatch.setattr(config, "INPUTS_DIR", inputs)
-        monkeypatch.setattr(config, "INPUTS_RRHH_DIR", inputs / "rrhh")
         monkeypatch.setattr(config, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
-        monkeypatch.setattr(config, "INPUTS_GW_DIR", inputs / "google_workspace")
-        monkeypatch.setattr(config, "OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR", intermedios)
-
-        import src.fge_reporte.common.gw_loader as gw_loader
         monkeypatch.setattr(gw_loader, "INPUTS_DIR", inputs)
         monkeypatch.setattr(gw_loader, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
-        monkeypatch.setattr(gw_loader, "INPUTS_GW_DIR", inputs / "google_workspace")
-        monkeypatch.setattr(gw_loader, "OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR", intermedios)
 
-        with patch("src.fge_reporte.organigrama.consolidado.runner.generar_consolidado") as mock_gen:
-            mock_gen.return_value = {"completo": True}
-            with patch(
-                "src.fge_reporte.organigrama.consolidado.runner.extraer_estructura_json",
-                return_value={"metadatos": {"total_registros": 1}},
-            ):
-                stats = ejecutar_generacion_consolidado(verbose=False)
-            mock_gen.assert_called_once()
-            assert stats.get("completo") is True
+        ruta = gw_loader.detectar_archivo_organigrama(inputs, None)
+        assert ruta.name == "FGE_Correos_Organigrama_Consolidado_v5.xlsx"
 
-    def test_consolidado_no_disponible_sin_insumos(self, tmp_path, monkeypatch):
+    def test_no_disponible_sin_insumos(self, tmp_path, monkeypatch):
         import config
         from src.fge_reporte.common.gw_loader import consolidado_organigrama_disponible
 
-        intermedios = tmp_path / "outputs" / "intermedios" / "organigrama"
-        intermedios.mkdir(parents=True)
-        monkeypatch.setattr(config, "OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR", intermedios)
+        vacio = tmp_path / "organigrama"
+        vacio.mkdir()
+        monkeypatch.setattr(config, "INPUTS_ORGANIGRAMA_DIR", vacio)
 
-        assert consolidado_organigrama_disponible(intermedios) is None
+        assert consolidado_organigrama_disponible(vacio) is None

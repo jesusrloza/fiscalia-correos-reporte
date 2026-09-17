@@ -13,7 +13,7 @@
         "google_workspace": { "type": "string" },
         "rrhh_personal": { "type": "string" },
         "rrhh_estructura": { "type": "string" },
-        "organigrama_v2": { "type": "string" }
+        "organigrama": { "type": "string" }
       }
     },
     "global": {

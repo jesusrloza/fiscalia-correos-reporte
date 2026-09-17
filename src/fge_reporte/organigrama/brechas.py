@@ -2,26 +2,22 @@
 import pandas as pd
 
 from config import INPUTS_DIR
-from src.fge_reporte.common.text import normalizar_nombre, normalizar_token
+from src.fge_reporte.common.text import normalizar_token
 from src.fge_reporte.estructura.analyzer import inferir_org_unit_path
-from src.fge_reporte.estructura.crosswalk_v2 import cargar_registros_v2
 from src.fge_reporte.estructura.loader import cargar_estructura_rrhh
-from src.fge_reporte.organigrama.consolidado.estructura import extraer_correos, normalizar_email_institucional
+from src.fge_reporte.organigrama.email_parser import extraer_correos, normalizar_email_institucional
+from src.fge_reporte.organigrama.loader import cargar_organigrama
 
 
-def _propuesta_v2_por_unidad(registros_v2: list[dict]) -> dict[str, str]:
-    """Mapa unidad normalizada → primer correo de área propuesto en V2."""
-    from src.fge_reporte.organigrama.email_classifier import clasificar_correo
-
-    indice_nominales: dict[str, str] = {}
+def _propuesta_por_unidad(df_org: pd.DataFrame) -> dict[str, str]:
+    """Mapa unidad normalizada → primer correo de la columna Propuestas."""
     mapa: dict[str, str] = {}
-
-    for reg in registros_v2:
+    for _, row in df_org.iterrows():
         partes = [
-            reg.get("unidad_responsable"),
-            reg.get("unidad_ejecutora"),
-            reg.get("unidad_informante"),
-            reg.get("unidad_final"),
+            row.get("unidad_responsable"),
+            row.get("unidad_ejecutora"),
+            row.get("unidad_informante"),
+            row.get("unidad_final"),
         ]
         unidad = next((str(p).strip() for p in reversed(partes) if p and str(p).strip()), "")
         if not unidad:
@@ -29,14 +25,9 @@ def _propuesta_v2_por_unidad(registros_v2: list[dict]) -> dict[str, str]:
         key = normalizar_token(unidad)
         if key in mapa:
             continue
-        tokens = {key} if len(key) >= 4 else set()
-        for correo_raw in extraer_correos(reg):
+        for correo_raw in extraer_correos(row.get("propuestas") or ""):
             email = normalizar_email_institucional(correo_raw)
-            if not email or "@" not in email:
-                continue
-            local = email.split("@")[0]
-            clasif, _, _ = clasificar_correo(local, indice_nominales, tokens)
-            if clasif == "area":
+            if email and "@" in email:
                 mapa[key] = email
                 break
     return mapa
@@ -61,7 +52,8 @@ def enriquecer_sin_correo_area(df: pd.DataFrame, df_gw: pd.DataFrame) -> pd.Data
         return df
 
     try:
-        propuestas = _propuesta_v2_por_unidad(cargar_registros_v2(INPUTS_DIR))
+        df_org = cargar_organigrama(INPUTS_DIR)
+        propuestas = _propuesta_por_unidad(df_org)
     except FileNotFoundError:
         propuestas = {}
     titulares = _titulares_estructura()

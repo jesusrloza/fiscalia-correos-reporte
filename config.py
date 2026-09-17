@@ -26,16 +26,12 @@ RRHH_FILE = None
 RRHH_PERSONAL_FILE = "UsuariosActivos RH.xlsx"
 RRHH_PERSONAL_FILE_V2 = "PERSONAL ACTIVO.xlsx"
 USER_DOWNLOAD_FILE = None
-ORGANIGRAMA_FILE = None
+ORGANIGRAMA_FILE = "FGE_Correos_Organigrama_Consolidado_v5.xlsx"
 ESTRUCTURA_FILE = None
 ESTRUCTURA_RRHH_FILE = "ESTRUCTURA.xlsx"
-ESTRUCTURA_V2_FILE = "FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
 PUESTOS_ESTRUCTURA_CONFIG = "config/puestos_estructura.json"
 POLITICAS_CORREO_CONFIG = "config/politicas_correo.json"
 REPORTES_CONFIG = "config/reportes.yaml"
-ESTRUCTURA_JSON_FILE = "estructura_fge.json"
-NOMBRE_CONSOLIDADO_ORGANIGRAMA = "FGE_Correos_Organigrama_Consolidado_v4.xlsx"
-NOMBRE_CONSOLIDADO_ORGANIGRAMA_V5 = "FGE_Correos_Organigrama_Consolidado_v5.xlsx"
 NOMBRE_EXCEL_INFRACTORES = "infractores_politicas.xlsx"
 NOMBRE_CSV_CORRECCION_MASIVA_GW = "correccion_masiva_gw.csv"
 
@@ -46,7 +42,6 @@ VALOR_ACTIVO = "Activo"
 RRHH_HEADER_ROW = 6
 
 # ── Organigrama ────────────────────────────────────────
-ORGANIGRAMA_HEADER_ROW = 4
 ORGANIGRAMA_NIVEL = "UI"
 NIVELES_ORGANIGRAMA = ("UR", "UE", "UI", "UF")
 

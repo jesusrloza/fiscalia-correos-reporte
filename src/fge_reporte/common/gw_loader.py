@@ -11,7 +11,6 @@ from config import (
     INPUTS_LEGACY_RAW_DIR,
     INPUTS_ORGANIGRAMA_DIR,
     INPUTS_RRHH_DIR,
-    OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR,
     RRHH_HEADER_ROW,
     RRHH_PERSONAL_FILE,
 )
@@ -122,7 +121,7 @@ def iter_archivos_insumos(inputs_dir: Path | None = None) -> list[Path]:
 # Alias retrocompatible
 iter_archivos_raw = iter_archivos_insumos
 
-_ESTRUCTURA_V2_KEYS = ("dgtipe", "seguridad-correo", "estructura-2026")
+_ORGANIGRAMA_KEYS = ("consolidado", "fge_correos", "correos_consolidado")
 _RRHH_PERSONAL_KEYS = ("usuarios", "activos", "rh", "rrhh", "expediente", "personal activo", "personal_activo")
 _GW_KEYS = ("user_download", "workspace", "google", "gw_")
 
@@ -149,11 +148,11 @@ def _bases_user_download(inputs_dir: Path) -> list[Path]:
     return [b for b in bases if b.is_dir() or b == inputs_dir]
 
 
-def _es_archivo_estructura_v2(nombre: str) -> bool:
+def _es_archivo_organigrama(nombre: str) -> bool:
     name_lower = nombre.lower()
     if name_lower == "estructura.xlsx":
         return True
-    return any(k in name_lower for k in _ESTRUCTURA_V2_KEYS)
+    return any(k in name_lower for k in _ORGANIGRAMA_KEYS)
 
 
 def _columnas_rrhh_personal(ruta: Path, header_row: int) -> list[str]:
@@ -205,7 +204,7 @@ def detectar_archivo_rrhh_personal(inputs_dir: Path, archivo: str | None = None)
         if not base.is_dir():
             continue
         for f in sorted(base.glob("*.xlsx")):
-            if f.name.startswith("~$") or _es_archivo_estructura_v2(f.name):
+            if f.name.startswith("~$") or _es_archivo_organigrama(f.name):
                 continue
             name_lower = f.name.lower()
             if any(k in name_lower for k in _RRHH_PERSONAL_KEYS):
@@ -253,10 +252,11 @@ def _buscar_consolidado_organigrama(directorio: Path) -> Path | None:
     return None
 
 
-def consolidado_organigrama_disponible(intermedios_dir: Path | None = None) -> Path | None:
-    """Devuelve la ruta del consolidado v4 si existe en intermedios o legacy."""
-    intermedios_dir = intermedios_dir or OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR
-    encontrado = _buscar_consolidado_organigrama(intermedios_dir)
+def consolidado_organigrama_disponible(directorio: Path | None = None) -> Path | None:
+    """Ruta del catálogo v5 si existe en inputs/organigrama (o el directorio dado)."""
+    if directorio is not None:
+        return _buscar_consolidado_organigrama(directorio)
+    encontrado = _buscar_consolidado_organigrama(INPUTS_ORGANIGRAMA_DIR)
     if encontrado:
         return encontrado
     _warn_legacy_generated()
@@ -265,56 +265,35 @@ def consolidado_organigrama_disponible(intermedios_dir: Path | None = None) -> P
 
 def detectar_archivo_organigrama(
     inputs_dir: Path,
-    archivo: str | None,
+    archivo: str | None = None,
     intermedios_dir: Path | None = None,
 ) -> Path:
-    intermedios_dir = intermedios_dir or OUTPUTS_INTERMEDIOS_ORGANIGRAMA_DIR
-
-    if archivo:
-        for base in (intermedios_dir, inputs_dir):
-            ruta = _resolver_ruta(archivo, [base])
-            if ruta:
-                return ruta
-        # Fallback legacy solo lectura
-        _warn_legacy_generated()
-        ruta = _resolver_ruta(archivo, [INPUTS_LEGACY_GENERATED_DIR])
-        if ruta:
-            return ruta
-        raise FileNotFoundError(f"No se encontró organigrama: {archivo}")
-
-    encontrado = consolidado_organigrama_disponible(intermedios_dir)
-    if encontrado:
-        return encontrado
-
-    raise FileNotFoundError(
-        f"No se pudo identificar consolidado de organigrama en {intermedios_dir}. "
-        "Ejecute primero fiscalia-reporte run (consolidado_organigrama) o habilite ese reporte."
-    )
-
-
-def detectar_archivo_estructura(inputs_dir: Path, archivo: str | None) -> Path:
+    """Localiza el Excel de organigrama v5 en inputs/organigrama/."""
     bases = [
         INPUTS_ORGANIGRAMA_DIR,
+        inputs_dir / "organigrama",
         INPUTS_LEGACY_RAW_DIR / "organigrama",
         INPUTS_LEGACY_RAW_DIR,
         inputs_dir,
     ]
-    if archivo:
+    if intermedios_dir:
+        bases.append(intermedios_dir)
+
+    if archivo and archivo != "auto":
         ruta = _resolver_ruta(archivo, bases)
         if ruta:
             return ruta
-        raise FileNotFoundError(f"No se encontró estructura V2: {archivo}")
+        raise FileNotFoundError(f"No se encontró organigrama: {archivo}")
 
-    keys = ("estructura", "dgtipe", "seguridad-correo")
-    candidatos = [
-        f for f in iter_archivos_insumos(inputs_dir)
-        if f.name.upper() != "ESTRUCTURA.XLSX"
-    ]
-    for f in sorted(candidatos, key=lambda p: p.stat().st_mtime, reverse=True):
-        if any(k in f.name.lower() for k in keys):
-            return f
+    for base in bases:
+        encontrado = _buscar_consolidado_organigrama(base)
+        if encontrado:
+            return encontrado
 
-    raise FileNotFoundError(f"No se pudo identificar Excel de estructura V2 en {inputs_dir}")
+    raise FileNotFoundError(
+        f"No se pudo identificar el catálogo de organigrama v5 en {INPUTS_ORGANIGRAMA_DIR}. "
+        "Coloque FGE_Correos_Organigrama_Consolidado_v5.xlsx en inputs/organigrama/."
+    )
 
 
 def detectar_archivo_estructura_rrhh(inputs_dir: Path, archivo: str | None = None) -> Path:

@@ -1,16 +1,14 @@
-"""Tests de auditoría de estructura FGE."""
+"""Tests de auditoría del catálogo de organigrama v5."""
 import sys
 import unittest
 from pathlib import Path
 
+from openpyxl import Workbook
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.fge_reporte.organigrama.consolidado.validacion_estructura import (
-    auditar_celda_correo,
-    auditar_estructura,
-    nombre_columna,
-)
+from src.fge_reporte.organigrama.validacion import auditar_celda_correo, auditar_estructura
 
 CONTEXTO = {
     "unidad_responsable": "UR Test",
@@ -19,19 +17,17 @@ CONTEXTO = {
     "unidad_final": None,
 }
 
-
-class TestNombreColumna(unittest.TestCase):
-    def test_correo(self):
-        self.assertEqual(nombre_columna(13), "correo")
-
-    def test_alias(self):
-        self.assertEqual(nombre_columna(14), "alias")
+ENCABEZADOS_V5 = [
+    "ID", "Unidad Responsable", "Unidad Ejecutora", "Unidad Informante", "Unidad Final",
+    "Región", "Nombre(s)", "Ap. Paterno", "Ap. Materno", "Nivel Renglón",
+    "Correos Verificados en Google", "Propuestas", "Origen",
+]
 
 
 class TestAuditarCeldaCorreo(unittest.TestCase):
     def test_celda_valida_sin_hallazgos(self):
         hallazgos = auditar_celda_correo(
-            10, "correo",
+            10, "correos_raw",
             "a@fiscaliamichoacan.gob.mx, b@fiscaliamichoacan.gob.mx",
             CONTEXTO,
         )
@@ -41,7 +37,7 @@ class TestAuditarCeldaCorreo(unittest.TestCase):
 
     def test_dominio_typo_go_mx(self):
         hallazgos = auditar_celda_correo(
-            10, "correo",
+            10, "correos_raw",
             "delitos.fma@fiscaliamichoacan.go.mx",
             CONTEXTO,
         )
@@ -51,7 +47,7 @@ class TestAuditarCeldaCorreo(unittest.TestCase):
 
     def test_separador_faltante(self):
         hallazgos = auditar_celda_correo(
-            10, "correo",
+            10, "correos_raw",
             "a@fiscaliamichoacan.gob.mx b@fiscaliamichoacan.gob.mx",
             CONTEXTO,
         )
@@ -59,19 +55,28 @@ class TestAuditarCeldaCorreo(unittest.TestCase):
         self.assertEqual(len(sep), 1)
         self.assertIn(",", sep[0]["valor_sugerido"])
 
-    def test_propuesta_sin_gw(self):
+    def test_verificado_ausente_gw(self):
         hallazgos = auditar_celda_correo(
-            10, "correo",
+            10, "correos_raw",
             "propuesta@fiscaliamichoacan.gob.mx",
             CONTEXTO,
             correos_gw=set(),
         )
-        prop = [h for h in hallazgos if h["codigo"] == "propuesta_sin_gw"]
-        self.assertEqual(len(prop), 1)
+        ausente = [h for h in hallazgos if h["codigo"] == "verificado_ausente_gw"]
+        self.assertEqual(len(ausente), 1)
+
+    def test_propuesta_no_reporta_ausente_gw(self):
+        hallazgos = auditar_celda_correo(
+            10, "propuestas",
+            "nuevo@fiscaliamichoacan.gob.mx",
+            CONTEXTO,
+            correos_gw=set(),
+        )
+        self.assertFalse(any(h["codigo"] == "verificado_ausente_gw" for h in hallazgos))
 
     def test_recuperable_normalizacion(self):
         hallazgos = auditar_celda_correo(
-            10, "correo",
+            10, "correos_raw",
             "delitos.fma@fiscaliamichoacan.go.mx",
             CONTEXTO,
             correos_gw={"delitos.fma@fiscaliamichoacan.gob.mx"},
@@ -82,20 +87,20 @@ class TestAuditarCeldaCorreo(unittest.TestCase):
 
     def test_correo_malformado(self):
         hallazgos = auditar_celda_correo(
-            10, "correo", "esto@ no-es-correo", CONTEXTO,
+            10, "correos_raw", "esto@ no-es-correo", CONTEXTO,
         )
         self.assertTrue(any(h["codigo"] == "correo_malformado" for h in hallazgos))
 
-    def test_acento_en_correo_no_reporta_propuesta_falsa(self):
+    def test_acento_en_correo_no_reporta_ausente(self):
         hallazgos = auditar_celda_correo(
-            3, "correo",
+            3, "correos_raw",
             "secretaríaparticular@fiscaliamichoacan.gob.mx",
             CONTEXTO,
             correos_gw=set(),
         )
         codigos = {h["codigo"] for h in hallazgos}
         self.assertIn("caracter_invalido_correo", codigos)
-        self.assertNotIn("propuesta_sin_gw", codigos)
+        self.assertNotIn("verificado_ausente_gw", codigos)
         invalido = next(h for h in hallazgos if h["codigo"] == "caracter_invalido_correo")
         self.assertEqual(
             invalido["valor_sugerido"],
@@ -103,40 +108,33 @@ class TestAuditarCeldaCorreo(unittest.TestCase):
         )
 
 
-class TestAuditarDuplicadoColumnas(unittest.TestCase):
-    def test_duplicado_correo_y_alias(self):
-        from src.fge_reporte.organigrama.consolidado.validacion_estructura import (
-            _auditar_duplicado_columnas,
-        )
+class TestAuditarEstructuraV5(unittest.TestCase):
+    def test_genera_reporte_sin_conteo_fijo(self):
+        import tempfile
 
-        hallazgos = _auditar_duplicado_columnas(
-            10,
-            "dup@fiscaliamichoacan.gob.mx",
-            "dup@fiscaliamichoacan.gob.mx",
-            CONTEXTO,
-        )
-        self.assertEqual(len(hallazgos), 1)
-        self.assertEqual(hallazgos[0]["codigo"], "correo_duplicado_columnas")
+        tmp = Path(tempfile.mkdtemp())
+        ruta = tmp / "FGE_Correos_Organigrama_Consolidado_v5.xlsx"
+        wb = Workbook()
+        ws = wb.active
+        ws.append(ENCABEZADOS_V5)
+        ws.append([
+            "01", "Fiscal General", None, None, None, "Morelia",
+            "Carlos", "Torres", "Pina", "UR",
+            "fiscalgeneral@fiscaliamichoacan.gob.mx", None, "V5",
+        ])
+        ws.append([
+            "01.01", "Fiscal General", "Secretaria", None, None, "Morelia",
+            "Ana", "Lopez", "Garcia", "UE",
+            None, "secretaria@fiscaliamichoacan.gob.mx", "V5",
+        ])
+        wb.save(ruta)
+        wb.close()
 
-
-ESTRUCTURA_INPUTS = ROOT / "inputs/organigrama/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
-ESTRUCTURA_TMP = (
-    ROOT / "tmp/Excel_Data_Integration/Uploads/FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx"
-)
-
-
-@unittest.skipUnless(
-    ESTRUCTURA_INPUTS.exists() or ESTRUCTURA_TMP.exists(),
-    "requiere Excel de estructura",
-)
-class TestAuditarEstructuraIntegracion(unittest.TestCase):
-    def test_genera_reporte_con_propuestas(self):
-        ruta = ESTRUCTURA_INPUTS if ESTRUCTURA_INPUTS.exists() else ESTRUCTURA_TMP
         doc = auditar_estructura(ruta, correos_gw=set())
         self.assertIn("metadatos", doc)
-        self.assertIn("errores", doc)
-        self.assertGreater(doc["metadatos"]["total_hallazgos"], 0)
-        self.assertIn("propuesta_sin_gw", doc["metadatos"]["por_codigo"])
+        self.assertEqual(doc["metadatos"]["total_registros"], 2)
+        self.assertNotIn("conteo_registros", doc["metadatos"].get("por_codigo", {}))
+        self.assertIn("verificado_ausente_gw", doc["metadatos"]["por_codigo"])
 
 
 if __name__ == "__main__":

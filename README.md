@@ -24,7 +24,7 @@ pip install -e .
 |---------|----------|
 | `google_workspace/` | `User_Download_*.xlsx` |
 | `rrhh/` | `PERSONAL ACTIVO.xlsx` o `UsuariosActivos RH.xlsx`, `ESTRUCTURA.xlsx` |
-| `organigrama/` | `FGE-DGTIPE-SEGURIDAD-CORREO-Estructura-2026-V2.xlsx` |
+| `organigrama/` | `FGE_Correos_Organigrama_Consolidado_v5.xlsx` |
 
 Ver [docs/insumos-y-salidas.md](docs/insumos-y-salidas.md).
 
@@ -59,7 +59,7 @@ fiscalia-limpiar-outputs
 | `organigrama/` | PDF, sin_correo_area, correo_area_sin_acceso |
 | `estructura/` | correos_area_pendientes, duplicados/, carga_masiva CSV |
 | `politicas/` | infractores_politicas.xlsx |
-| `intermedios/organigrama/` | consolidado v4, JSON |
+| `intermedios/organigrama/` | debug (`unidades_efectivas.csv` si se habilita) |
 
 Guía: [docs/insumos-y-salidas.md](docs/insumos-y-salidas.md) · [docs/guia-operativa.md](docs/guia-operativa.md)
 

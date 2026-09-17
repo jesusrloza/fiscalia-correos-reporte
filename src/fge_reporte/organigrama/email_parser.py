@@ -9,6 +9,35 @@ _SEPARADORES = re.compile(r"[,;]\s*|\s+y\s+", re.IGNORECASE)
 _EMAIL_RE = re.compile(
     r"^[\w.\-]+@(" + "|".join(re.escape(d) for d in DOMINIOS_INSTITUCIONALES) + r")$"
 )
+RE_CORREO = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+
+_DOMAIN_TYPOS = {
+    "@fiscaliamichoacan.go.mx": "@fiscaliamichoacan.gob.mx",
+    "@comsoc.fiscaliamichoacan.go.mx": "@comsoc.fiscaliamichoacan.gob.mx",
+}
+
+
+def normalizar_email_institucional(email: str) -> str:
+    """Normaliza un correo institucional: minúsculas y corrección de typos de dominio."""
+    if not email or "@" not in str(email):
+        return ""
+    texto = str(email).strip().lower()
+    for typo, canonico in _DOMAIN_TYPOS.items():
+        if texto.endswith(typo):
+            return texto[: -len(typo)] + canonico
+    return texto
+
+
+def extraer_correos(texto) -> list[str]:
+    if texto is None or (isinstance(texto, float) and pd.isna(texto)):
+        return []
+    encontrados = [normalizar_email_institucional(c) for c in RE_CORREO.findall(str(texto))]
+    vistos, unicos = set(), []
+    for c in encontrados:
+        if c and c not in vistos:
+            vistos.add(c)
+            unicos.append(c)
+    return unicos
 
 
 def parsear_correos_celda(valor) -> list[str]:

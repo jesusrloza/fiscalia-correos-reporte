@@ -8,7 +8,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from config import INPUTS_DIR, ORGANIGRAMA_HEADER_ROW
+from config import INPUTS_DIR
 from src.fge_reporte.common.gw_loader import cargar_user_download, preparar_nombres_user_download
 from src.fge_reporte.organigrama.email_classifier import (
     clasificar_correo,
@@ -33,7 +33,7 @@ class TestClasificacionRevisionManual(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         df_gw = preparar_nombres_user_download(cargar_user_download(INPUTS_DIR, None))
-        df_org = cargar_organigrama(INPUTS_DIR, None, ORGANIGRAMA_HEADER_ROW)
+        df_org = cargar_organigrama(INPUTS_DIR, None)
         cls.indice = construir_indice_nominales_gw(df_gw)
         cls.tokens = tokens_unidad_organigrama(df_org)
         cls.fixture = pd.read_csv(FIXTURE)
