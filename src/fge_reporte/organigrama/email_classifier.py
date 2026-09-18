@@ -170,6 +170,63 @@ def _normalizar_local_part(valor) -> str:
     return "" if texto.lower() == "nan" else texto
 
 
+def _texto_display(valor) -> str:
+    if valor is None or (isinstance(valor, float) and pd.isna(valor)):
+        return ""
+    texto = str(valor).strip()
+    return "" if texto.lower() in ("nan", "none") else texto
+
+
+def _display_tiene_senal_area(texto: str, tokens_unidad: set[str]) -> bool:
+    """True si el First/Last Name de GW parece etiqueta de unidad, no de persona."""
+    raw = _texto_display(texto)
+    if not raw:
+        return False
+    plano = unidecode(raw).lower().strip()
+    compacto = plano.replace(" ", "")
+    if _tiene_palabra_area(plano) or _tiene_palabra_area(compacto):
+        return True
+    if _es_acronimo_institucional(compacto) or compacto in LOCALES_GEOGRAFICOS_AREA:
+        return True
+    if compacto in tokens_unidad or normalizar_token(plano) in tokens_unidad:
+        return True
+    for parte in re.split(r"[\s.\-/]+", plano):
+        if not parte:
+            continue
+        if parte in LOCALES_GEOGRAFICOS_AREA or parte in ACRONIMOS_INSTITUCIONALES_AREA:
+            return True
+        if parte in tokens_unidad:
+            return True
+        if _coincide_token_organigrama(parte, tokens_unidad):
+            return True
+    return False
+
+
+def clasificar_display_name(
+    first_name: str,
+    last_name: str,
+    tokens_unidad: set[str] | None = None,
+) -> str:
+    """Clasifica el display name de GW: persona, area o ambiguo.
+
+    El First Name manda: si no tiene señal institucional, es persona aunque el
+    apellido sea un topónimo (María Zamora). First Name institucional
+    (Fiscalía Regional Zamora) es área.
+    """
+    tokens_unidad = tokens_unidad or set()
+    first = _texto_display(first_name)
+    last = _texto_display(last_name)
+    if not first and not last:
+        return "ambiguo"
+    if _display_tiene_senal_area(first, tokens_unidad):
+        return "area"
+    if first:
+        return "persona"
+    if _display_tiene_senal_area(last, tokens_unidad):
+        return "area"
+    return "ambiguo"
+
+
 def clasificar_correo(
     local: str,
     indice_nominales: dict[str, str],

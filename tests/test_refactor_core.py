@@ -16,6 +16,7 @@ def test_cargar_config_reportes():
     ids = {r.id for r in config.reportes}
     assert "triada_cruce" in ids
     assert "estructura_duplicados_persona" in ids
+    assert "inventario_gw" in ids
 
 
 def test_validar_schema_sin_errores():

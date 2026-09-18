@@ -59,6 +59,18 @@ reportes:
       - format: pdf
         path: outputs/triada/reporte_triada_{fecha}.pdf
 
+  - id: inventario_gw
+    enabled: true
+    titulo: Inventario GW área vs nominal
+    descripcion: >
+      Una fila por cada cuenta del User Download; clasificación área/nominal,
+      display name de persona en cuentas de área, y cruce RRHH opcional.
+    requires: [google_workspace, organigrama]
+    outputs:
+      - format: xlsx
+        path: outputs/google_workspace/inventario_correos.xlsx
+        hojas: [Inventario, AreaNombrePersona, Dudosos, NominalEnCatalogoV5, Resumen]
+
   - id: organigrama_clasificados
     enabled: true
     titulo: Correos clasificados

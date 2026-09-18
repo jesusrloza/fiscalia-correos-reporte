@@ -391,6 +391,10 @@ def preparar_nombres_user_download(df: pd.DataFrame) -> pd.DataFrame:
     col_dept = [c for c in df.columns if c.lower() == "department"]
     col_org = [c for c in df.columns if "org unit" in c.lower()]
     col_curp = [c for c in df.columns if "curp" in c.lower()]
+    col_created = [
+        c for c in df.columns
+        if "creation" in c.lower() and "time" in c.lower()
+    ]
 
     if not col_first or not col_last:
         raise ValueError(f"No se encontraron columnas First/Last Name. Columnas: {list(df.columns)}")
@@ -409,12 +413,16 @@ def preparar_nombres_user_download(df: pd.DataFrame) -> pd.DataFrame:
         rename[col_org[0]] = "org_unit_path"
     if col_curp:
         rename[col_curp[0]] = "curp"
+    if col_created:
+        rename[col_created[0]] = "creation_time"
 
     df = df.rename(columns=rename)
     df["email"] = df["email"].astype(str).str.strip().str.lower()
     df["nombre_completo_gw"] = (df["first_name"].fillna("") + " " + df["last_name"].fillna("")).str.strip()
     df["nombre_norm_gw"] = df["nombre_completo_gw"].apply(normalizar_nombre)
     df["local_part"] = df["email"].str.split("@").str[0]
+    if "creation_time" not in df.columns:
+        df["creation_time"] = pd.NA
     return df
 
 

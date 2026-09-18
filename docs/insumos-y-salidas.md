@@ -69,6 +69,16 @@ Cruza personal operativo AMP / PDI / Perito (RRHH) con Google Workspace.
 
 Patrones de puesto: [`config/dominio/triada.json`](../config/dominio/triada.json).
 
+### Inventario GW (`outputs/google_workspace/`)
+
+Universo: cada renglón del User Download. Clasificación área vs nominal; RRHH es opcional.
+
+| Archivo | Audiencia | Uso |
+|---------|-----------|-----|
+| `inventario_correos.xlsx` | TI / Dirección | Hoja Inventario (1:1); AreaNombrePersona; Dudosos; NominalEnCatalogoV5; Resumen |
+
+Filtrar Inventario por Puesto (p. ej. auxiliar administrativo) o por área con nombre de persona. Detalle de reglas: [dominio.md](dominio.md#inventario-gw-universo-user-download).
+
 ### Organigrama (`outputs/organigrama/`)
 
 Unidades del organigrama con correo de área, verificado en GW. El universo lo define `organigrama_nivel` (`UR` / `UE` / `UI` / `UF`). El catálogo v5 en `inputs/organigrama/` es el insumo directo.
@@ -132,3 +142,4 @@ Ya no se genera consolidado v4/v5. Solo debug si se habilita `unidades_efectivas
 | Revisar matches dudosos triada | `cruce_dudoso.xlsx` |
 | Incumplimientos de políticas | `infractores_politicas.xlsx` |
 | CSV para Google Admin | `carga_masiva_gw_*.csv` o `correccion_masiva_gw_*.csv` |
+| Inventario GW 1:1 (filtrar, corregir nombres, recortar licencias) | `inventario_correos.xlsx` |

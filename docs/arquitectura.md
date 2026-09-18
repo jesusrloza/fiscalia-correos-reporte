@@ -27,6 +27,7 @@ fiscalia-correos-reporte/
     │   ├── core/                  # orquestador, data layer, identidad, reglas
     │   ├── reports/               # handlers y registry por ID
     │   ├── common/
+    │   ├── inventario/            # universo User Download
     │   ├── triada/
     │   ├── organigrama/
     │   ├── estructura/

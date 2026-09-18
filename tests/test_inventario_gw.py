@@ -1,0 +1,288 @@
+"""Tests del inventario 1:1 de cuentas Google Workspace."""
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from openpyxl import load_workbook
+
+from config import INPUTS_DIR
+from src.fge_reporte.common.gw_loader import preparar_nombres_user_download
+from src.fge_reporte.common.text import normalizar_nombre
+from src.fge_reporte.core.config_loader import cargar_config
+from src.fge_reporte.inventario.analyzer import construir_inventario
+from src.fge_reporte.inventario.excel_reporter import generar_excel_inventario
+from src.fge_reporte.organigrama.email_classifier import clasificar_display_name
+from src.fge_reporte.reports.handlers import HANDLERS
+
+DOMINIO = "fiscaliamichoacan.gob.mx"
+
+
+def _email(local: str) -> str:
+    return f"{local}@{DOMINIO}"
+
+
+def _gw_row(local: str, first: str, last: str, **extra) -> dict:
+    first = first or ""
+    last = last or ""
+    return {
+        "email": _email(local),
+        "first_name": first,
+        "last_name": last,
+        "local_part": local,
+        "nombre_completo_gw": f"{first} {last}".strip(),
+        "nombre_norm_gw": normalizar_nombre(f"{first} {last}"),
+        "creation_time": extra.get("creation_time", "2020/01/15 08:00:00"),
+        "last_sign_in": extra.get("last_sign_in", "2026/09/01 10:00:00"),
+        "gw_status": extra.get("gw_status", "Active"),
+        "org_unit_path": extra.get("org_unit_path", "/FGE"),
+        "department": extra.get("department", ""),
+        "curp": extra.get("curp"),
+    }
+
+
+def _unidad(**kwargs) -> dict:
+    base = {
+        "id_renglon": 0,
+        "id_organigrama": "03.05",
+        "unidad_responsable": "Instituto de Capacitacion y Servicio Profesional de Carrera",
+        "unidad_ejecutora": "Direccion Academica",
+        "unidad_informante": None,
+        "unidad_final": None,
+        "unidad_efectiva": "Direccion Academica",
+        "nivel": "UE",
+        "nivel_renglon": "UE",
+        "correos_raw": f"{_email('academica')}, {_email('cbarrera')}",
+    }
+    base.update(kwargs)
+    return base
+
+
+def _df_casos() -> tuple[pd.DataFrame, pd.DataFrame]:
+    df_gw = pd.DataFrame([
+        _gw_row("academica", "Direccion", "Academica"),
+        _gw_row("cbarrera", "Carmen Lucia", "Barrera Soto"),
+        _gw_row("carpetas.zamora", "Carpetas de Investigacion", "Zamora"),
+        _gw_row("zamora", "Fiscalía Regional", "Zamora"),
+        _gw_row("mzamora", "María", "Zamora"),
+        _gw_row("fiscalia.zamora", "María", "Zamora"),
+        _gw_row("juan.perez", "Juan", "Pérez"),
+        _gw_row("jmontes.victimas", "Jorge", "Montes"),
+        _gw_row("extra.suspendido", "Pedro", "Lopez", gw_status="Suspended"),
+    ])
+    df_unidades = pd.DataFrame([
+        _unidad(),
+        _unidad(
+            id_renglon=1,
+            id_organigrama="01.02",
+            unidad_responsable="Fiscalia Regional Zamora",
+            unidad_ejecutora="Carpetas de Investigacion",
+            unidad_efectiva="Carpetas de Investigacion",
+            correos_raw=f"{_email('carpetas.zamora')}, {_email('zamora')}",
+        ),
+        _unidad(
+            id_renglon=2,
+            id_organigrama="09.01",
+            unidad_responsable="Unidad de Prueba",
+            unidad_ejecutora="Litigacion",
+            unidad_efectiva="Litigacion",
+            correos_raw=_email("juan.perez"),
+        ),
+    ])
+    return df_gw, df_unidades
+
+
+def _user_download_disponible() -> bool:
+    gw = INPUTS_DIR / "google_workspace"
+    org = INPUTS_DIR / "organigrama"
+    if not gw.is_dir() or not org.is_dir():
+        return False
+    tiene_gw = any(
+        f.is_file() and not f.name.startswith("~$")
+        and f.suffix.lower() in (".xlsx", ".xls", ".csv")
+        for f in gw.iterdir()
+    )
+    tiene_org = any(
+        f.is_file() and "consolidado" in f.name.lower()
+        for f in org.iterdir()
+    )
+    return tiene_gw and tiene_org
+
+
+def test_preparar_nombres_mapea_creation_time_sin_perder_filas():
+    bruto = pd.DataFrame({
+        "First Name [Required]": ["Ana", "Luis"],
+        "Last Name [Required]": ["Perez", "Garcia"],
+        "Email Address [Required]": [_email("aperez"), _email("lgarcia")],
+        "Last Sign In [READ ONLY]": ["2026/01/01 00:00:00", "Never logged in"],
+        "Creation Time [READ ONLY]": ["2019/03/01 12:00:00", "2021/06/02 09:00:00"],
+        "Status [READ ONLY]": ["Active", "Suspended"],
+    })
+    n = len(bruto)
+    out = preparar_nombres_user_download(bruto)
+    assert len(out) == n
+    assert list(out["creation_time"]) == ["2019/03/01 12:00:00", "2021/06/02 09:00:00"]
+    assert "Suspended" in set(out["gw_status"])
+
+
+def test_inventario_conserva_universo_uno_a_uno():
+    df_gw, df_org = _df_casos()
+    out = construir_inventario(df_gw, df_org)
+    assert len(out) == len(df_gw)
+    assert list(out["email"]) == list(df_gw["email"])
+
+
+def test_cbarrera_nominal_academica_area_ambos_en_v5():
+    df_gw, df_org = _df_casos()
+    out = construir_inventario(df_gw, df_org).set_index("email")
+    academica = out.loc[_email("academica")]
+    cbarrera = out.loc[_email("cbarrera")]
+    assert academica["clasificacion"] == "area"
+    assert cbarrera["clasificacion"] == "nominal"
+    assert bool(academica["en_catalogo_v5"]) is True
+    assert bool(cbarrera["en_catalogo_v5"]) is True
+    assert bool(academica["nominal_en_catalogo_v5"]) is False
+    assert bool(cbarrera["nominal_en_catalogo_v5"]) is True
+
+
+def test_zamora_geografico_y_nominal():
+    df_gw, df_org = _df_casos()
+    out = construir_inventario(df_gw, df_org).set_index("email")
+    assert out.loc[_email("carpetas.zamora"), "clasificacion"] == "area"
+    assert out.loc[_email("zamora"), "clasificacion"] == "area"
+    assert out.loc[_email("mzamora"), "clasificacion"] == "nominal"
+
+
+def test_casos_display_name_a_d():
+    df_gw, df_org = _df_casos()
+    out = construir_inventario(df_gw, df_org).set_index("email")
+
+    caso_a = out.loc[_email("fiscalia.zamora")]
+    assert caso_a["clasificacion"] == "area"
+    assert caso_a["tipo_nombre_gw"] == "persona"
+    assert bool(caso_a["area_con_nombre_persona"]) is True
+
+    caso_b = out.loc[_email("juan.perez")]
+    assert caso_b["clasificacion"] == "nominal"
+    assert bool(caso_b["area_con_nombre_persona"]) is False
+    assert bool(caso_b["nominal_en_catalogo_v5"]) is True
+
+    caso_c = out.loc[_email("zamora")]
+    assert caso_c["clasificacion"] == "area"
+    assert caso_c["tipo_nombre_gw"] == "area"
+    assert bool(caso_c["area_con_nombre_persona"]) is False
+
+    caso_d = out.loc[_email("jmontes.victimas")]
+    assert caso_d["clasificacion"] == "nominal"
+    assert bool(caso_d["area_con_nombre_persona"]) is False
+
+
+def test_clasificar_display_name_maria_vs_fiscalia():
+    tokens = {"fiscaliaregionalzamora", "zamora"}
+    assert clasificar_display_name("María", "Zamora", tokens) == "persona"
+    assert clasificar_display_name("Fiscalía Regional", "Zamora", tokens) == "area"
+
+
+def test_sin_rrhh_no_falla_y_puesto_vacio():
+    df_gw, df_org = _df_casos()
+    out = construir_inventario(df_gw, df_org, df_rrhh=None, df_estructura=None)
+    assert out["puesto"].isna().all()
+    assert set(out["metodo_cruce_rrhh"].unique()) == {"sin_cruce"}
+    assert not out["es_titular_estructura"].astype(bool).any()
+
+
+def test_cruce_rrhh_exacto_no_usa_fuzzy():
+    df_gw, df_org = _df_casos()
+    df_rrhh = pd.DataFrame([
+        {
+            "Nombre": "CARMEN LUCIA BARRERA SOTO",
+            "nombre": "CARMEN LUCIA",
+            "paterno": "BARRERA",
+            "materno": "SOTO",
+            "puesto": "DIRECTORA ACADEMICA",
+            "adscripcion": "Direccion Academica",
+            "categoria": "A",
+            "CURP": "BASC801215MDFRTR06",
+        },
+        {
+            "Nombre": "MARIA ZAMORA GARCIA",
+            "nombre": "MARIA",
+            "paterno": "ZAMORA",
+            "materno": "GARCIA",
+            "puesto": "AUXILIAR ADMINISTRATIVO",
+            "adscripcion": "Fiscalia Regional Zamora",
+            "CURP": "ZAGM850101MDFMRR08",
+        },
+    ])
+    df_est = pd.DataFrame([
+        {
+            "nombres": "Carmen Lucia",
+            "paterno": "Barrera",
+            "materno": "Soto",
+            "puesto": "DIRECTOR DE AREA A",
+            "adscripcion": "Direccion Academica",
+            "curp": "BASC801215MDFRTR06",
+            "vacante": False,
+        }
+    ])
+    out = construir_inventario(df_gw, df_org, df_rrhh, df_est).set_index("email")
+    cbarrera = out.loc[_email("cbarrera")]
+    assert cbarrera["puesto"] == "DIRECTORA ACADEMICA"
+    assert cbarrera["adscripcion"] == "Direccion Academica"
+    assert cbarrera["metodo_cruce_rrhh"] == "nombre_exacto"
+    assert bool(cbarrera["es_titular_estructura"]) is True
+    assert cbarrera["puesto_estructura"] == "DIRECTOR DE AREA A"
+    assert "fuzzy" not in set(out["metodo_cruce_rrhh"])
+
+    mzamora = out.loc[_email("mzamora")]
+    assert mzamora["metodo_cruce_rrhh"] == "sin_cruce"
+    assert pd.isna(mzamora["puesto"])
+
+
+def test_cruce_por_curp_exacto():
+    df_gw, df_org = _df_casos()
+    df_gw = df_gw.copy()
+    df_gw.loc[df_gw["local_part"] == "cbarrera", "curp"] = "BASC801215MDFRTR06"
+    df_rrhh = pd.DataFrame([{
+        "Nombre": "OTRO NOMBRE QUE NO COINCIDE",
+        "puesto": "PROFESIONAL ESPECIALIZADO",
+        "adscripcion": "Direccion Academica",
+        "CURP": "BASC801215MDFRTR06",
+    }])
+    out = construir_inventario(df_gw, df_org, df_rrhh).set_index("email")
+    assert out.loc[_email("cbarrera"), "metodo_cruce_rrhh"] == "curp_exacto"
+    assert out.loc[_email("cbarrera"), "puesto"] == "PROFESIONAL ESPECIALIZADO"
+
+
+def test_excel_inventario_hojas_y_conteo(tmp_path):
+    df_gw, df_org = _df_casos()
+    df = construir_inventario(df_gw, df_org)
+    ruta = Path(tmp_path) / "inventario_correos.xlsx"
+    generar_excel_inventario(df, ruta)
+    wb = load_workbook(ruta)
+    assert wb.sheetnames == [
+        "Inventario", "AreaNombrePersona", "Dudosos", "NominalEnCatalogoV5", "Resumen",
+    ]
+    ws = wb["Inventario"]
+    n_filas = ws.max_row - 1
+    assert n_filas == len(df_gw)
+    assert wb["AreaNombrePersona"].max_row - 1 == int(df["area_con_nombre_persona"].sum())
+
+
+def test_handler_y_config_registrados():
+    config = cargar_config()
+    reporte = config.reporte_por_id("inventario_gw")
+    assert reporte is not None
+    assert reporte.enabled is True
+    assert reporte.requires == ["google_workspace", "organigrama"]
+    assert "inventario_gw" in HANDLERS
+
+
+@pytest.mark.skipif(not _user_download_disponible(), reason="requiere insumos GW y organigrama en inputs/")
+def test_conteo_coincide_con_user_download_real():
+    from src.fge_reporte.common.gw_loader import cargar_user_download
+    from src.fge_reporte.organigrama.loader import cargar_organigrama
+
+    df_gw = preparar_nombres_user_download(cargar_user_download(INPUTS_DIR, None))
+    df_org = cargar_organigrama(INPUTS_DIR, None)
+    out = construir_inventario(df_gw, df_org)
+    assert len(out) == len(df_gw)

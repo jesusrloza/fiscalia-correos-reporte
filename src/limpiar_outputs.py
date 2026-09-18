@@ -14,6 +14,7 @@ SUBDIRS = (
     "estructura",
     "estructura/duplicados",
     "politicas",
+    "google_workspace",
     "intermedios/organigrama",
 )
 

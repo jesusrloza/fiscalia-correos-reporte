@@ -30,6 +30,28 @@ COLUMNAS_ES = {
     "correos_area_gw": "Correos área en GW",
     "org_unit_path_sugerido": "Org Unit Path sugerido",
     "estado": "Estado",
+    "email": "Correo",
+    "first_name": "Nombre",
+    "last_name": "Apellidos",
+    "creation_time": "Fecha de creación",
+    "last_sign_in": "Último acceso",
+    "gw_status": "Status GW",
+    "org_unit_path": "OU",
+    "department": "Department",
+    "clasificacion": "Clasificación",
+    "confianza": "Confianza",
+    "regla": "Regla",
+    "tipo_nombre_gw": "Tipo de nombre GW",
+    "area_con_nombre_persona": "Área con nombre de persona",
+    "en_catalogo_v5": "En catálogo v5",
+    "unidades_v5": "Unidades v5",
+    "ids_organigrama_v5": "IDs organigrama v5",
+    "nominal_en_catalogo_v5": "Nominal en catálogo v5",
+    "curp_rrhh": "CURP",
+    "metodo_cruce_rrhh": "Método de cruce RRHH",
+    "es_titular_estructura": "Titular estructura",
+    "puesto_estructura": "Puesto estructura",
+    "adscripcion_estructura": "Adscripción estructura",
 }
 
 ESTADO_CRUCE_ES = {
@@ -80,7 +102,11 @@ def aplicar_booleanos_es(df: pd.DataFrame) -> pd.DataFrame:
     for col in out.columns:
         if out[col].dtype == bool:
             out[col] = out[col].map({True: "Sí", False: "No"})
-    for col in ("en_gw", "vacante", "tiene_correo", "ha_accedido"):
+    for col in (
+        "en_gw", "vacante", "tiene_correo", "ha_accedido",
+        "area_con_nombre_persona", "en_catalogo_v5", "nominal_en_catalogo_v5",
+        "es_titular_estructura",
+    ):
         if col in out.columns and out[col].dtype != object:
             out[col] = out[col].map({True: "Sí", False: "No"})
     return out

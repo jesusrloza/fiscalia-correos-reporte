@@ -86,6 +86,32 @@ Revisión: abrir Dudosos → verificar en Google Admin → si aplica, agregar `p
 
 Las celdas de **Correos Verificados en Google** pueden traer varios correos separados por `,`, `;` o ` y `. El parser expande cada uno a una fila antes de clasificar. Las **Propuestas** no entran a esa clasificación: se usan en pendientes y `sin_correo_area`.
 
+Un renglón del v5 puede mezclar área y nominal (`academica@…, cbarrera@…`). El catálogo **no redefine** la clase del correo: `cbarrera` sigue nominal.
+
+---
+
+## Inventario GW (universo User Download)
+
+Reporte `inventario_gw` → `outputs/google_workspace/inventario_correos.xlsx`. Una fila por cada renglón del User Download (incluye suspendidos).
+
+| Columna / hoja | Uso |
+|----------------|-----|
+| Clasificación | `area` / `nominal` / `dudoso` por local-part (mismas reglas de arriba) |
+| En catálogo v5 | Aparece en Correos Verificados (guía, no cambia la clase) |
+| Nominal en catálogo v5 | Nominal listado en el v5 (p. ej. usado como correo de la unidad) |
+| Área con nombre de persona | Cuenta **de área** cuyo First/Last Name de GW es de persona |
+
+Display name (First + Last Name):
+
+| Caso | Ejemplo | ¿Marcar área con nombre de persona? |
+|------|---------|-------------------------------------|
+| A | `fiscalia.zamora@…` + María Zamora | Sí (corregir display a nombre de unidad) |
+| B | `juan.perez@…` listado en v5 | No: es nominal, aunque se use como área |
+| C | `zamora@…` + Fiscalía Regional Zamora | No: área con display de área |
+| D | `jmontes.victimas@…` | No: nominal con sufijo de función |
+
+Cruce con PERSONAL ACTIVO / ESTRUCTURA solo por CURP o nombre **exacto** (sin fuzzy). Si no hay RRHH, el inventario se genera igual.
+
 ---
 
 ## Auditoría del catálogo v5

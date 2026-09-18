@@ -53,6 +53,7 @@ Ejemplos frecuentes:
 
 | Qué | IDs en el YAML |
 |-----|----------------|
+| Inventario GW (1:1 User Download) | `inventario_gw` |
 | Duplicados | `estructura_duplicados_area`, `estructura_duplicados_persona`, `estructura_area_y_nominal` |
 | CSV carga masiva | `estructura_carga_masiva`, `organigrama_carga_masiva` |
 | PDFs ejecutivos | `triada_pdf`, `organigrama_pdf` |
@@ -70,7 +71,8 @@ Para excluir personal triada en duplicados por persona: regla compartida `exclui
 | Cruces dudosos triada | `outputs/triada/cruce_dudoso.xlsx` |
 | Políticas | `outputs/politicas/infractores_politicas.xlsx` |
 | CSV Google Admin | `carga_masiva_gw_*.csv` o `correccion_masiva_gw_*.csv` |
-| Clasificación área vs nominal | `outputs/organigrama/correos_clasificados.xlsx` → hoja Dudosos |
+| Inventario GW (filtrar / corregir display name / recortar licencias) | `outputs/google_workspace/inventario_correos.xlsx` |
+| Clasificación área vs nominal (por unidad) | `outputs/organigrama/correos_clasificados.xlsx` → hoja Dudosos |
 
 ## Parámetros globales
 

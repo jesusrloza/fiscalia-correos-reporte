@@ -25,6 +25,8 @@ from src.fge_reporte.estructura.excel_reporter import (
 )
 from src.fge_reporte.estructura.loader import agrupar_por_unidad, filtrar_por_config
 from src.fge_reporte.estructura.puesto_config import cargar_config_puestos, df_config_puestos
+from src.fge_reporte.inventario.analyzer import construir_inventario
+from src.fge_reporte.inventario.excel_reporter import generar_excel_inventario
 from src.fge_reporte.organigrama.analyzer import (
     generar_resumen_organigrama,
     metricas_cobertura_area,
@@ -172,6 +174,25 @@ def run_triada_pdf(ctx: RunContext) -> list[Path]:
     df = _asegurar_triada(ctx)
     ruta = ctx.registrar(ctx.output_path())
     generar_pdf_triada_fn(df, ctx.data.artifact("triada_resumen"), PERIODOS_ACCESO, ruta, ctx.fecha_ref)
+    return [ruta]
+
+
+def run_inventario_gw(ctx: RunContext) -> list[Path]:
+    df_gw = ctx.data.google_workspace()
+    df_unidades = cargar_organigrama(INPUTS_DIR, None)
+    df_rrhh = None
+    df_estructura = None
+    try:
+        df_rrhh = ctx.data.rrhh_personal()
+    except FileNotFoundError:
+        df_rrhh = None
+    try:
+        df_estructura = ctx.data.rrhh_estructura()
+    except FileNotFoundError:
+        df_estructura = None
+    df = construir_inventario(df_gw, df_unidades, df_rrhh, df_estructura)
+    ruta = ctx.registrar(ctx.output_path())
+    generar_excel_inventario(df, ruta)
     return [ruta]
 
 
@@ -331,6 +352,7 @@ HANDLERS = {
     "triada_cruce": run_triada_cruce,
     "triada_cruce_dudoso": run_triada_cruce_dudoso,
     "triada_pdf": run_triada_pdf,
+    "inventario_gw": run_inventario_gw,
     "organigrama_clasificados": run_organigrama_clasificados,
     "organigrama_cruce": run_organigrama_cruce,
     "organigrama_resumen": run_organigrama_resumen,

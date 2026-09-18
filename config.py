@@ -20,6 +20,7 @@ OUTPUTS_ORGANIGRAMA_ERRORES_DIR = OUTPUTS_ORGANIGRAMA_DIR / "errores"
 OUTPUTS_ESTRUCTURA_DIR = OUTPUTS_DIR / "estructura"
 OUTPUTS_ESTRUCTURA_DUPLICADOS_DIR = OUTPUTS_ESTRUCTURA_DIR / "duplicados"
 OUTPUTS_POLITICAS_DIR = OUTPUTS_DIR / "politicas"
+OUTPUTS_GW_DIR = OUTPUTS_DIR / "google_workspace"
 
 # Nombres de archivos de entrada (None = auto-detectar)
 RRHH_FILE = None
@@ -86,6 +87,8 @@ def nombre_pdf_triada(fecha: datetime | None = None) -> str:
 
 
 nombre_pdf = nombre_pdf_triada
+
+NOMBRE_EXCEL_INVENTARIO_GW = "inventario_correos.xlsx"
 
 # ── Reportes Organigrama ───────────────────────────────
 NOMBRE_EXCEL_CRUCE_ORGANIGRAMA = "cruce_organigrama.xlsx"

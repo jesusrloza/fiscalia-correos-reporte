@@ -18,6 +18,7 @@ def test_rutas_outputs_intermedios():
         config.OUTPUTS_DIR / "intermedios" / "organigrama"
     )
     assert config.OUTPUTS_POLITICAS_DIR == config.OUTPUTS_DIR / "politicas"
+    assert config.OUTPUTS_GW_DIR == config.OUTPUTS_DIR / "google_workspace"
 
 
 def test_nombres_csv():
