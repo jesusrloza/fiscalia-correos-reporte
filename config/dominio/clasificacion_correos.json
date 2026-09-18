@@ -17,7 +17,14 @@
     "familiar", "sexuales", "adolecentes", "maltrato", "mandamientos",
     "evidencias", "extorsion", "feminicidios", "grupos", "justicia", "medidas",
     "seguimiento", "profesional", "victimas", "operaciones", "explosivos",
-    "forense", "medicina", "asuntos", "subc"
+    "forense", "medicina", "asuntos", "subc", "adquisiciones",
+    "homicidios", "bodega", "oficios", "determinaciones", "multimedia",
+    "contenidos", "criminalistica", "identificacion", "fallecidos",
+    "empoderamiento", "quimica", "genetica", "servicio", "conservados",
+    "crimen", "escenas", "normatividad"
+  ],
+  "etiquetas_display_area": [
+    "denuncia", "linea", "servicio", "admin", "cloud", "service", "fge"
   ],
   "locales_geograficos_area": [
     "morelia", "huetamo", "jiquilpan", "coalcoman",
@@ -27,10 +34,14 @@
   "acronimos_institucionales_area": [
     "dgtipe", "dti", "dcil", "cmasc", "cjim", "dpi", "dh", "fdh", "fedpn", "fecse",
     "fervt", "uecg", "vcie", "fai", "fvf", "fdpn", "uecs", "vai", "ev", "dev",
-    "asuntosesp", "cfg"
+    "asuntosesp", "cfg", "fge", "dpc", "uhd", "sipoa", "viic", "aic"
   ],
   "excepciones_correo_area": {
     "droe": "Dirección de Reacción de Operaciones Estratégicas"
   },
-  "sufijos_rol_nominal": [".mp", ".sp", ".fa", ".pdi", ".ai", ".ic", ".dj", ".fd", ".ft", ".fvf", ".cfg", ".dga", ".dgtipe", ".drh"]
+  "sufijos_rol_nominal": [
+    ".mp", ".sp", ".fa", ".pdi", ".ai", ".ic", ".dj", ".fd", ".ft",
+    ".fvf", ".cfg", ".dga", ".dgtipe", ".drh",
+    ".periciales", ".policia", ".uecs", ".uhd", ".dpc"
+  ]
 }

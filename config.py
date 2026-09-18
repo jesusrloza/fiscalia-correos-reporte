@@ -59,6 +59,7 @@ _umbrales = _load_dominio("umbrales.json")
 
 DOMINIOS_INSTITUCIONALES = _clasif["dominios_institucionales"]
 PALABRAS_CLAVE_CORREO_AREA = _clasif["palabras_clave_correo_area"]
+ETIQUETAS_DISPLAY_AREA = set(_clasif.get("etiquetas_display_area", []))
 LOCALES_GEOGRAFICOS_AREA = _clasif["locales_geograficos_area"]
 ACRONIMOS_INSTITUCIONALES_AREA = set(_clasif["acronimos_institucionales_area"])
 EXCEPCIONES_CORREO_AREA = _clasif["excepciones_correo_area"]

@@ -40,6 +40,9 @@ Separar correos que representan una **unidad del organigrama** de los que corres
 | `vinculacion@fiscaliamichoacan.gob.mx` | Área |
 | `juan.perez@fiscaliamichoacan.gob.mx` | Nominal |
 | `aesquivel.mp@fiscaliamichoacan.gob.mx` | Nominal (sufijo de rol) |
+| `cjimmorelia@fiscaliamichoacan.gob.mx` | Área (acrónimo + región concatenados) |
+| `criminalistica.sp@fiscaliamichoacan.gob.mx` | Área (unidad + sufijo de rol) |
+| `a.navarro.sp@fiscaliamichoacan.gob.mx` | Nominal (persona + sufijo de rol) |
 
 El módulo [`email_classifier.py`](../src/fge_reporte/organigrama/email_classifier.py) aplica reglas en este orden. Listas editables: [`config/dominio/clasificacion_correos.json`](../config/dominio/clasificacion_correos.json).
 
@@ -55,15 +58,19 @@ Desde `First Name` + `Last Name` de cada usuario en User Download:
 - `nombre.apellido` → `juan.perez`
 - `nombre.apellido.inicial_segundo_apellido` → `juan.perez.h`
 
-Coincidencia → **nominal** (alta confianza).
+Coincidencia → **nominal** (alta confianza). También se generan `inicial.apellido` (`a.navarro`) y apellidos con partículas compactadas (`de la o` → `delao`).
+
+Si el **prefijo** parece persona, los segmentos siguientes no convierten el correo en área: `.mp`, `.periciales`, `.policia.uecs`, `.mp.morelia`, o la inicial del materno por colisión (`mario.delao.r`). El primer segmento institucional (`juridica…`, `carpetas.zamora`, `criminalistica.sp`) sigue siendo área: un sufijo de rol no hace nominal a una unidad.
+
+Un acrónimo institucional pegado a una localidad (`cjimmorelia`, `cjimzamora`) es área, igual que `cjim.uruapan`. Un token de 4–12 letras solo se toma como inicial+apellido si coincide con una variante del User Download (`cbarrera`); `homicidios` o `contenidos` no.
 
 ### 3. Patrones nominales
 
 | Patrón | Ejemplo |
 |--------|---------|
 | 5–9 letras sin punto, sin palabra de área | `nsalas`, `mzamora` |
-| 2–3 segmentos cortos alfabéticos | `lucia.carrillo`, `alexis.martinez.f` |
-| Sufijos de rol (`sufijos_rol_nominal`) | `aesquivel.mp` |
+| 2–3 segmentos alfabéticos | `lucia.carrillo`, `mario.delao.r` |
+| Sufijos de rol (`sufijos_rol_nominal`) | `aesquivel.mp`, `amedina.periciales` |
 
 ### 4. Similitud con nombres de unidad
 
@@ -111,6 +118,8 @@ Display name (First + Last Name):
 | D | `jmontes.victimas@…` | No: nominal con sufijo de función |
 
 Cruce con PERSONAL ACTIVO / ESTRUCTURA solo por CURP o nombre **exacto** (sin fuzzy). Si no hay RRHH, el inventario se genera igual.
+
+El display name se evalúa con nombre **y** apellidos: `Adquisiciones / FGE`, `Denuncia / en Línea` y `Cloud-Sec-AV / Service Admin` son etiquetas de área, no personas.
 
 ---
 

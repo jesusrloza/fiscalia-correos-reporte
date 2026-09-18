@@ -68,6 +68,19 @@ def _df_casos() -> tuple[pd.DataFrame, pd.DataFrame]:
         _gw_row("juan.perez", "Juan", "Pérez"),
         _gw_row("jmontes.victimas", "Jorge", "Montes"),
         _gw_row("extra.suspendido", "Pedro", "Lopez", gw_status="Suspended"),
+        _gw_row("a.navarro.mp", "Alejandra", "Navarro Ruiz"),
+        _gw_row("rfuentes.policia.uecs", "Raul Andres", "Fuentes Medina"),
+        _gw_row("amedina.periciales", "Ana Gabriela", "Medina Lara"),
+        _gw_row("lmontoya.mp.morelia", "Diana", "De La Luz Montoya"),
+        _gw_row("esandoval.dpc.inteligencia", "Ernesto Ivan", "Sandoval Herrera"),
+        _gw_row("mario.delao.r", "Mario Ernesto", "De La O Ruiz"),
+        _gw_row("adquisiciones", "Adquisiciones", "FGE"),
+        _gw_row("denunciasenlinea", "Denuncia", "en Línea"),
+        _gw_row("denunciaenlinea", "Denuncia", "en Línea"),
+        _gw_row("cloud-sec-av", "Cloud-Sec-AV", "Service Admin"),
+        _gw_row("cjimmorelia", "Centro de Justicia Integral para las Mujeres", "FGE"),
+        _gw_row("criminalistica.sp", "Hugo Alberto", "Rangel Ortiz"),
+        _gw_row("homicidios", "Andrés", "Ochoa Castro"),
     ])
     df_unidades = pd.DataFrame([
         _unidad(),
@@ -86,6 +99,30 @@ def _df_casos() -> tuple[pd.DataFrame, pd.DataFrame]:
             unidad_ejecutora="Litigacion",
             unidad_efectiva="Litigacion",
             correos_raw=_email("juan.perez"),
+        ),
+        _unidad(
+            id_renglon=3,
+            id_organigrama="04.01",
+            unidad_responsable="Centro de Justicia Integral para las Mujeres",
+            unidad_ejecutora="CJIM Morelia",
+            unidad_efectiva="CJIM Morelia",
+            correos_raw=_email("cjimmorelia"),
+        ),
+        _unidad(
+            id_renglon=4,
+            id_organigrama="05.01",
+            unidad_responsable="Servicios Periciales",
+            unidad_ejecutora="Criminalistica",
+            unidad_efectiva="Criminalistica",
+            correos_raw=_email("criminalistica.sp"),
+        ),
+        _unidad(
+            id_renglon=5,
+            id_organigrama="06.01",
+            unidad_responsable="Vicefiscalia de Delitos de Alto Impacto",
+            unidad_ejecutora="Homicidios",
+            unidad_efectiva="Homicidios",
+            correos_raw=_email("homicidios"),
         ),
     ])
     return df_gw, df_unidades
@@ -174,6 +211,46 @@ def test_casos_display_name_a_d():
     caso_d = out.loc[_email("jmontes.victimas")]
     assert caso_d["clasificacion"] == "nominal"
     assert bool(caso_d["area_con_nombre_persona"]) is False
+
+
+def test_falsos_positivos_area_nombre_persona():
+    df_gw, df_org = _df_casos()
+    out = construir_inventario(df_gw, df_org).set_index("email")
+
+    for local in (
+        "a.navarro.mp",
+        "rfuentes.policia.uecs",
+        "amedina.periciales",
+        "lmontoya.mp.morelia",
+        "esandoval.dpc.inteligencia",
+        "mario.delao.r",
+    ):
+        fila = out.loc[_email(local)]
+        assert fila["clasificacion"] == "nominal", local
+        assert bool(fila["area_con_nombre_persona"]) is False, local
+
+    for local in ("adquisiciones", "denunciasenlinea", "denunciaenlinea", "cloud-sec-av"):
+        fila = out.loc[_email(local)]
+        assert fila["clasificacion"] == "area", local
+        assert fila["tipo_nombre_gw"] == "area", local
+        assert bool(fila["area_con_nombre_persona"]) is False, local
+
+
+def test_unidades_en_v5_no_salen_como_nominal_en_catalogo():
+    df_gw, df_org = _df_casos()
+    out = construir_inventario(df_gw, df_org).set_index("email")
+
+    for local in ("cjimmorelia", "criminalistica.sp"):
+        fila = out.loc[_email(local)]
+        assert fila["clasificacion"] == "area", local
+        assert bool(fila["en_catalogo_v5"]) is True, local
+        assert bool(fila["nominal_en_catalogo_v5"]) is False, local
+
+    homicidios = out.loc[_email("homicidios")]
+    assert homicidios["clasificacion"] == "area"
+    assert homicidios["tipo_nombre_gw"] == "persona"
+    assert bool(homicidios["area_con_nombre_persona"]) is True
+    assert bool(homicidios["nominal_en_catalogo_v5"]) is False
 
 
 def test_clasificar_display_name_maria_vs_fiscalia():
