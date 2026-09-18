@@ -75,7 +75,7 @@ Universo: cada renglón del User Download. Clasificación área vs nominal; RRHH
 
 | Archivo | Audiencia | Uso |
 |---------|-----------|-----|
-| `inventario_correos.xlsx` | TI / Dirección | Hoja Inventario (1:1); AreaNombrePersona; Dudosos; NominalEnCatalogoV5; Resumen |
+| `inventario_correos.xlsx` | TI / Dirección | Inventario (1:1); AreaNombrePersona; Dudosos; NominalEnCatalogoV5; PersonaVariosCorreos; Resumen |
 
 Filtrar Inventario por Puesto (p. ej. auxiliar administrativo) o por área con nombre de persona. Detalle de reglas: [dominio.md](dominio.md#inventario-gw-universo-user-download).
 

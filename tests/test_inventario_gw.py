@@ -11,6 +11,7 @@ from src.fge_reporte.common.text import normalizar_nombre
 from src.fge_reporte.core.config_loader import cargar_config
 from src.fge_reporte.inventario.analyzer import construir_inventario
 from src.fge_reporte.inventario.excel_reporter import generar_excel_inventario
+from src.fge_reporte.inventario.multiples import agrupar_multiples_correos
 from src.fge_reporte.organigrama.email_classifier import clasificar_display_name
 from src.fge_reporte.reports.handlers import HANDLERS
 
@@ -51,6 +52,9 @@ def _unidad(**kwargs) -> dict:
         "unidad_efectiva": "Direccion Academica",
         "nivel": "UE",
         "nivel_renglon": "UE",
+        "nombre": None,
+        "apellido_paterno": None,
+        "apellido_materno": None,
         "correos_raw": f"{_email('academica')}, {_email('cbarrera')}",
     }
     base.update(kwargs)
@@ -337,12 +341,155 @@ def test_excel_inventario_hojas_y_conteo(tmp_path):
     generar_excel_inventario(df, ruta)
     wb = load_workbook(ruta)
     assert wb.sheetnames == [
-        "Inventario", "AreaNombrePersona", "Dudosos", "NominalEnCatalogoV5", "Resumen",
+        "Inventario", "AreaNombrePersona", "Dudosos", "NominalEnCatalogoV5",
+        "PersonaVariosCorreos", "Resumen",
     ]
     ws = wb["Inventario"]
     n_filas = ws.max_row - 1
     assert n_filas == len(df_gw)
     assert wb["AreaNombrePersona"].max_row - 1 == int(df["area_con_nombre_persona"].sum())
+    assert wb["PersonaVariosCorreos"].max_row >= 2
+
+
+def _df_zoe() -> tuple[pd.DataFrame, pd.DataFrame]:
+    df_gw = pd.DataFrame([
+        _gw_row("zcordero.ic", "Zoe", "Cordero Alvarado"),
+        _gw_row("director.ic", "Zoe", "Cordero Alvarado"),
+        _gw_row("institutodecapacitacion", "Zoe", "Cordero Alvarado"),
+        _gw_row("instituto", "Instituto de Capacitacion", "FGE"),
+    ])
+    df_org = pd.DataFrame([
+        _unidad(
+            id_renglon=0,
+            id_organigrama="03",
+            unidad_responsable="Instituto de Capacitacion y Servicio Profesional de Carrera",
+            unidad_ejecutora=None,
+            unidad_efectiva="Instituto de Capacitacion y Servicio Profesional de Carrera",
+            nivel="UR",
+            nivel_renglon="UR",
+            nombre="Zoe",
+            apellido_paterno="Cordero",
+            apellido_materno="Alvarado",
+            correos_raw=f"{_email('instituto')}, {_email('institutodecapacitacion')}",
+        ),
+    ])
+    return df_gw, df_org
+
+
+def test_zoe_cuatro_correos_nombre_gw_y_titular_v5():
+    df_gw, df_org = _df_zoe()
+    inv = construir_inventario(df_gw, df_org)
+    multi = agrupar_multiples_correos(inv, df_org)
+    correos = set(multi["email"])
+    assert correos == {
+        _email("zcordero.ic"),
+        _email("director.ic"),
+        _email("institutodecapacitacion"),
+        _email("instituto"),
+    }
+    assert (multi["cantidad"] == 4).all()
+    assert not multi["nombre_incompleto"].any()
+    instituto = multi[multi["email"] == _email("instituto")].iloc[0]
+    assert instituto["origen_vinculo"] == "v5_titular"
+    assert bool(instituto["en_gw"]) is True
+    assert "v5_titular" in multi.loc[
+        multi["email"] == _email("institutodecapacitacion"), "origen_vinculo"
+    ].iloc[0]
+    assert "gw_nombre" in multi.loc[
+        multi["email"] == _email("zcordero.ic"), "origen_vinculo"
+    ].iloc[0]
+
+
+def test_maria_zamora_cluster_nombre_incompleto_no_partir():
+    df_gw, df_org = _df_casos()
+    inv = construir_inventario(df_gw, df_org)
+    multi = agrupar_multiples_correos(inv, df_org)
+    maria = multi[multi["email"].isin({_email("mzamora"), _email("fiscalia.zamora")})]
+    assert set(maria["email"]) == {_email("mzamora"), _email("fiscalia.zamora")}
+    assert maria["nombre_incompleto"].all()
+    assert not maria["posible_homonimo"].any()
+    assert maria["persona"].nunique() == 1
+
+
+def test_display_area_compartido_no_es_persona():
+    df_gw, df_org = _df_casos()
+    inv = construir_inventario(df_gw, df_org)
+    multi = agrupar_multiples_correos(inv, df_org)
+    correos = set(multi["email"])
+    assert _email("denunciaenlinea") not in correos
+    assert _email("denunciasenlinea") not in correos
+
+
+def test_correo_solo_en_v5_flag_ausente_gw():
+    df_gw = pd.DataFrame([
+        _gw_row("zcordero.ic", "Zoe", "Cordero Alvarado"),
+    ])
+    df_org = pd.DataFrame([
+        _unidad(
+            nombre="Zoe",
+            apellido_paterno="Cordero",
+            apellido_materno="Alvarado",
+            unidad_responsable="Instituto de Capacitacion",
+            unidad_efectiva="Instituto de Capacitacion",
+            correos_raw=f"{_email('zcordero.ic')}, {_email('instituto')}",
+        ),
+    ])
+    inv = construir_inventario(df_gw, df_org)
+    multi = agrupar_multiples_correos(inv, df_org)
+    solo_v5 = multi[multi["email"] == _email("instituto")].iloc[0]
+    assert bool(solo_v5["ausente_gw"]) is True
+    assert bool(solo_v5["en_gw"]) is False
+    assert solo_v5["origen_vinculo"] == "v5_titular"
+    assert bool(multi[multi["email"] == _email("zcordero.ic")].iloc[0]["ausente_gw"]) is False
+
+
+def test_suspendido_cuenta_para_umbral():
+    df_gw = pd.DataFrame([
+        _gw_row("plopez", "Pedro", "Lopez Garcia"),
+        _gw_row("plopez.ic", "Pedro", "Lopez Garcia", gw_status="Suspended"),
+    ])
+    df_org = pd.DataFrame([_unidad(correos_raw="")])
+    inv = construir_inventario(df_gw, df_org)
+    multi = agrupar_multiples_correos(inv, df_org)
+    assert set(multi["email"]) == {_email("plopez"), _email("plopez.ic")}
+    assert "Suspended" in set(multi["gw_status"])
+
+
+def test_titular_varios_renglones_v5():
+    df_gw = pd.DataFrame([
+        _gw_row("zcordero.ic", "Zoe", "Cordero Alvarado"),
+    ])
+    df_org = pd.DataFrame([
+        _unidad(
+            id_renglon=0,
+            id_organigrama="03",
+            nombre="Zoe",
+            apellido_paterno="Cordero",
+            apellido_materno="Alvarado",
+            unidad_responsable="Instituto de Capacitacion",
+            unidad_efectiva="Instituto de Capacitacion",
+            correos_raw=_email("instituto"),
+        ),
+        _unidad(
+            id_renglon=1,
+            id_organigrama="03.01",
+            nombre="Zoe",
+            apellido_paterno="Cordero",
+            apellido_materno="Alvarado",
+            unidad_responsable="Instituto de Capacitacion",
+            unidad_ejecutora="Direccion Academica",
+            unidad_efectiva="Direccion Academica",
+            correos_raw=_email("academica.ic"),
+        ),
+    ])
+    inv = construir_inventario(df_gw, df_org)
+    multi = agrupar_multiples_correos(inv, df_org)
+    assert set(multi["email"]) == {
+        _email("zcordero.ic"),
+        _email("instituto"),
+        _email("academica.ic"),
+    }
+    assert multi["titular_varios_renglones_v5"].all()
 
 
 def test_handler_y_config_registrados():
@@ -351,6 +498,7 @@ def test_handler_y_config_registrados():
     assert reporte is not None
     assert reporte.enabled is True
     assert reporte.requires == ["google_workspace", "organigrama"]
+    assert "PersonaVariosCorreos" in reporte.outputs[0].hojas
     assert "inventario_gw" in HANDLERS
 
 

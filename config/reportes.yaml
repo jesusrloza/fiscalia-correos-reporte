@@ -69,7 +69,7 @@ reportes:
     outputs:
       - format: xlsx
         path: outputs/google_workspace/inventario_correos.xlsx
-        hojas: [Inventario, AreaNombrePersona, Dudosos, NominalEnCatalogoV5, Resumen]
+        hojas: [Inventario, AreaNombrePersona, Dudosos, NominalEnCatalogoV5, PersonaVariosCorreos, Resumen]
 
   - id: organigrama_clasificados
     enabled: true

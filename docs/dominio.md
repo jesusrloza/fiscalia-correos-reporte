@@ -107,6 +107,7 @@ Reporte `inventario_gw` → `outputs/google_workspace/inventario_correos.xlsx`. 
 | En catálogo v5 | Aparece en Correos Verificados (guía, no cambia la clase) |
 | Nominal en catálogo v5 | Nominal listado en el v5 (p. ej. usado como correo de la unidad) |
 | Área con nombre de persona | Cuenta **de área** cuyo First/Last Name de GW es de persona |
+| PersonaVariosCorreos | Personas con ≥ 2 correos (nombre GW de persona, CURP, titular v5). Un renglón por correo; flags de calidad |
 
 Display name (First + Last Name):
 
@@ -120,6 +121,20 @@ Display name (First + Last Name):
 Cruce con PERSONAL ACTIVO / ESTRUCTURA solo por CURP o nombre **exacto** (sin fuzzy). Si no hay RRHH, el inventario se genera igual.
 
 El display name se evalúa con nombre **y** apellidos: `Adquisiciones / FGE`, `Denuncia / en Línea` y `Cloud-Sec-AV / Service Admin` son etiquetas de área, no personas.
+
+### Personas con varios correos
+
+Hoja **PersonaVariosCorreos**. Union-find sin fuzzy; solo clusters con ≥ 2 correos distintos. Universo completo (Active, Suspended, triada). No redefine `duplicados_por_persona` (ESTRUCTURA).
+
+Aristas:
+
+1. Mismo `nombre_norm_gw` en cuentas con display de **persona** (no se agrupa por display de área).
+2. Mismo CURP válido (18 caracteres).
+3. Titular v5 (`nombre` + paterno + materno) exacto: todos los Correos Verificados de cada renglón con ese titular. Sin titular, un renglón v5 con varios correos no es persona. `propuestas` no entran.
+
+Ejemplo: `zcordero.ic`, `director.ic`, `institutodecapacitacion` (nombre GW) + `instituto@` (titular v5, display de área).
+
+Flags: **Nombre incompleto** (< 3 tokens significativos), **Posible homónimo** (más de un CURP, o nombre incompleto con OU/adscripción distintas), **Ausente en GW** (solo en v5), **Titular en varios renglones v5**.
 
 ---
 

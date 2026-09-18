@@ -105,7 +105,8 @@ def aplicar_booleanos_es(df: pd.DataFrame) -> pd.DataFrame:
     for col in (
         "en_gw", "vacante", "tiene_correo", "ha_accedido",
         "area_con_nombre_persona", "en_catalogo_v5", "nominal_en_catalogo_v5",
-        "es_titular_estructura",
+        "es_titular_estructura", "en_gw", "nombre_incompleto", "posible_homonimo",
+        "ausente_gw", "titular_varios_renglones_v5",
     ):
         if col in out.columns and out[col].dtype != object:
             out[col] = out[col].map({True: "Sí", False: "No"})

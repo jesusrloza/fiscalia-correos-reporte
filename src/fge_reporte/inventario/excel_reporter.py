@@ -7,6 +7,7 @@ from openpyxl.styles import Font
 
 from src.fge_reporte.common.excel_theme import COLOR_AZUL_FGE, FONT_TITLE, escribir_df
 from src.fge_reporte.core.i18n_columnas import aplicar_booleanos_es, traducir_columnas, traducir_metodo_cruce
+from src.fge_reporte.inventario.multiples import COLS_MULTIPLES, agrupar_multiples_correos
 
 COLS_INVENTARIO = [
     "email",
@@ -71,6 +72,33 @@ _BOOL_COLS = (
     "es_titular_estructura",
 )
 
+COLUMNAS_MULTIPLES_ES = {
+    "persona": "Persona",
+    "email": "Correo",
+    "clasificacion": "Clasificación",
+    "gw_status": "Status GW",
+    "en_gw": "En GW",
+    "en_catalogo_v5": "En catálogo v5",
+    "unidades_v5": "Unidades v5",
+    "ids_organigrama_v5": "IDs organigrama v5",
+    "origen_vinculo": "Origen del vínculo",
+    "correos_persona": "Correos de la persona",
+    "cantidad": "Cantidad",
+    "nombre_incompleto": "Nombre incompleto",
+    "posible_homonimo": "Posible homónimo",
+    "ausente_gw": "Ausente en GW",
+    "titular_varios_renglones_v5": "Titular en varios renglones v5",
+}
+
+_BOOL_MULTIPLES = (
+    "en_gw",
+    "en_catalogo_v5",
+    "nombre_incompleto",
+    "posible_homonimo",
+    "ausente_gw",
+    "titular_varios_renglones_v5",
+)
+
 
 def _exportar(df: pd.DataFrame) -> pd.DataFrame:
     cols = [c for c in COLS_INVENTARIO if c in df.columns]
@@ -113,9 +141,58 @@ def _resumen(df: pd.DataFrame) -> list[tuple[str, object]]:
     return filas
 
 
-def generar_excel_inventario(df: pd.DataFrame, ruta_salida: Path) -> Path:
+def _exportar_multiples(df: pd.DataFrame) -> pd.DataFrame:
+    cols = [c for c in COLS_MULTIPLES if c in df.columns]
+    out = df[cols].copy() if cols else pd.DataFrame(columns=COLS_MULTIPLES)
+    out = aplicar_booleanos_es(out)
+    for col in _BOOL_MULTIPLES:
+        if col in out.columns:
+            out[col] = out[col].map({True: "Sí", False: "No", "Sí": "Sí", "No": "No"}).fillna(out[col])
+    return traducir_columnas(out, extra=COLUMNAS_MULTIPLES_ES)
+
+
+def _resumen_multiples(df_multiples: pd.DataFrame) -> list[tuple[str, object]]:
+    if df_multiples is None or df_multiples.empty:
+        return [
+            ("Personas con más de un correo", 0),
+            ("Correos en PersonaVariosCorreos", 0),
+        ]
+    n_personas = int(df_multiples["persona"].nunique())
+    filas = [
+        ("Personas con más de un correo", n_personas),
+        ("Correos en PersonaVariosCorreos", len(df_multiples)),
+    ]
+    if n_personas:
+        por_persona = df_multiples.drop_duplicates("persona")
+        filas.append(
+            ("Personas con nombre incompleto", int(por_persona["nombre_incompleto"].astype(bool).sum()))
+        )
+        filas.append(
+            ("Personas posible homónimo", int(por_persona["posible_homonimo"].astype(bool).sum()))
+        )
+        filas.append(
+            ("Correos ausentes en GW", int(df_multiples["ausente_gw"].astype(bool).sum()))
+        )
+        filas.append(
+            (
+                "Personas titular en varios renglones v5",
+                int(por_persona["titular_varios_renglones_v5"].astype(bool).sum()),
+            )
+        )
+    return filas
+
+
+def generar_excel_inventario(
+    df: pd.DataFrame,
+    ruta_salida: Path,
+    df_unidades: pd.DataFrame | None = None,
+    df_multiples: pd.DataFrame | None = None,
+) -> Path:
     ruta_salida = Path(ruta_salida)
     ruta_salida.parent.mkdir(parents=True, exist_ok=True)
+
+    if df_multiples is None:
+        df_multiples = agrupar_multiples_correos(df, df_unidades)
 
     export = _exportar(df)
     wb = Workbook()
@@ -136,13 +213,16 @@ def generar_excel_inventario(df: pd.DataFrame, ruta_salida: Path) -> Path:
     mask_nom = df["nominal_en_catalogo_v5"].astype(bool) if len(df) else pd.Series(dtype=bool)
     escribir_df(ws_nom, _exportar(df[mask_nom] if len(df) else df), "2E75B6")
 
+    ws_multi = wb.create_sheet("PersonaVariosCorreos")
+    escribir_df(ws_multi, _exportar_multiples(df_multiples), "7030A0")
+
     ws_res = wb.create_sheet("Resumen")
     ws_res.sheet_properties.tabColor = COLOR_AZUL_FGE
     ws_res["A1"] = "Inventario de cuentas Google Workspace — área vs nominal"
     ws_res["A1"].font = FONT_TITLE
     ws_res["A2"] = "Universo: una fila por cada renglón del User Download"
     fila = 4
-    for etiqueta, valor in _resumen(df):
+    for etiqueta, valor in _resumen(df) + _resumen_multiples(df_multiples):
         ws_res.cell(row=fila, column=1, value=etiqueta)
         ws_res.cell(row=fila, column=2, value=valor)
         fila += 1

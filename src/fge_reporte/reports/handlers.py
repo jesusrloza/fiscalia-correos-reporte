@@ -27,6 +27,7 @@ from src.fge_reporte.estructura.loader import agrupar_por_unidad, filtrar_por_co
 from src.fge_reporte.estructura.puesto_config import cargar_config_puestos, df_config_puestos
 from src.fge_reporte.inventario.analyzer import construir_inventario
 from src.fge_reporte.inventario.excel_reporter import generar_excel_inventario
+from src.fge_reporte.inventario.multiples import agrupar_multiples_correos
 from src.fge_reporte.organigrama.analyzer import (
     generar_resumen_organigrama,
     metricas_cobertura_area,
@@ -191,8 +192,9 @@ def run_inventario_gw(ctx: RunContext) -> list[Path]:
     except FileNotFoundError:
         df_estructura = None
     df = construir_inventario(df_gw, df_unidades, df_rrhh, df_estructura)
+    df_multiples = agrupar_multiples_correos(df, df_unidades)
     ruta = ctx.registrar(ctx.output_path())
-    generar_excel_inventario(df, ruta)
+    generar_excel_inventario(df, ruta, df_unidades=df_unidades, df_multiples=df_multiples)
     return [ruta]
 
 
