@@ -58,16 +58,16 @@ Reportes: `organigrama_*`, `estructura_cruce`, `errores_estructura`. El cruce vi
 
 ### Triada (`outputs/triada/`)
 
-Cruza personal operativo AMP / PDI / Perito (RRHH) con Google Workspace.
+Cruza personal operativo AMP / PDI / Perito (RRHH) con **cuentas nominales** de Google Workspace (una persona = un voto; varios nominales se unen con OR). Universo = RH activo; “con acceso” = algún ingreso registrado, no Active vs Suspended.
 
 | Archivo | Audiencia | Uso |
 |---------|-----------|-----|
-| `reporte_triada_YYYYMMDD.pdf` | Directivos | Lectura ejecutiva |
+| `reporte_triada_YYYYMMDD.pdf` | Directivos | Lectura ejecutiva (Universo / Correos creados / Con acceso) |
 | `reporte_analisis_triada.xlsx` | Dirección | Resumen y embudo |
-| `cruce_bases_triada.xlsx` | TI / RRHH | Cruce nominal, adopción |
+| `cruce_bases_triada.xlsx` | TI / RRHH | Cruce nominal, adopción, método de cruce |
 | `cruce_dudoso.xlsx` | Operación | Revisión manual de matches |
 
-Patrones de puesto: [`config/dominio/triada.json`](../config/dominio/triada.json).
+Patrones de puesto: [`config/dominio/triada.json`](../config/dominio/triada.json). Identidad y KPIs: [dominio.md](dominio.md#triada-personas-rh--correo-nominal).
 
 ### Inventario GW (`outputs/google_workspace/`)
 

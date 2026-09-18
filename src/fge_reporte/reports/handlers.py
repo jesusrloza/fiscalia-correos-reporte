@@ -57,7 +57,7 @@ from src.fge_reporte.triada.excel_reporter import (
     generar_excel_cruce as generar_excel_cruce_triada,
     generar_excel_dudosos,
 )
-from src.fge_reporte.triada.matcher import realizar_matching
+from src.fge_reporte.triada.matcher import filtrar_nominales_gw, realizar_matching
 from src.fge_reporte.triada.pdf_reporter import generar_pdf as generar_pdf_triada_fn
 
 
@@ -81,7 +81,8 @@ def _asegurar_triada(ctx: RunContext) -> pd.DataFrame:
         lambda p: clasificar_triada(p, PATRONES_TRIADA, EXCLUSIONES_PUESTO)
     )
     df_triada = df_rrhh[df_rrhh["tipo_triada"].notna()].copy()
-    df_triada = realizar_matching(df_triada, df_gw, UMBRAL_MATCHING, UMBRAL_DUDOSO, UMBRAL_APELLIDO)
+    df_gw_nominal = filtrar_nominales_gw(df_gw)
+    df_triada = realizar_matching(df_triada, df_gw_nominal, UMBRAL_MATCHING, UMBRAL_DUDOSO, UMBRAL_APELLIDO)
     df_triada = analizar_embudo(df_triada, ctx.fecha_ref, PERIODOS_ACCESO)
     resumen = generar_resumen_triada(df_triada, PERIODOS_ACCESO)
     ctx.data.set_artifact("triada_df", df_triada)

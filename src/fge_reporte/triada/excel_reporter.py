@@ -38,6 +38,18 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
     )
     match_map = {"seguro": "Seguro", "dudoso": "Dudoso", "sin_match": "Sin cruce"}
     df_cruce["Calidad del cruce"] = df_cruce["match_tipo"].map(match_map)
+    metodo_map = {
+        "curp_exacto": "CURP exacto",
+        "nombre_exacto": "Nombre exacto",
+        "fuzzy": "Fuzzy",
+        "sin_match": "Sin cruce",
+    }
+    if "metodo_cruce" in df_cruce.columns:
+        df_cruce["Método de cruce"] = df_cruce["metodo_cruce"].map(metodo_map).fillna(df_cruce["metodo_cruce"])
+    if "emails" in df_cruce.columns:
+        df_cruce["Correos nominales"] = df_cruce["emails"].apply(
+            lambda v: "; ".join(str(x) for x in v if x) if isinstance(v, list) else ("" if pd.isna(v) else str(v))
+        )
 
     cols_map = {
         "CURP": "CURP",
@@ -49,11 +61,13 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
         "Área": "Área (RRHH)",
         "Tiene Correo": "Tiene Correo",
         "email": "Correo Institucional",
+        "Correos nominales": "Correos nominales",
         "Ha Accedido": "Ha Accedido",
         "last_sign_in": "Último Acceso (Google)",
         "dias_desde_acceso": "Días sin Acceso",
         "Frecuencia de Acceso": "Frecuencia de Acceso",
         "Calidad del cruce": "Calidad del cruce",
+        "Método de cruce": "Método de cruce",
         "match_score": "Similitud % (Fuzzy Match)",
         "match_score_apellido": "Similitud Apellidos %",
         "nombre_gw_match": "Nombre en Google Workspace",

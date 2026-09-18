@@ -20,12 +20,30 @@ Match RRHH ↔ GW, en este orden ([`identity_resolver.py`](../src/fge_reporte/co
 1. **CURP exacto** — cuando ambas fuentes tienen CURP válido (18 caracteres alfanuméricos)
 2. **Nombre normalizado exacto**
 3. **Fuzzy** — umbrales en [`config/dominio/umbrales.json`](../config/dominio/umbrales.json)
-4. **Contexto org** — adscripción / OU como desempate
+4. **Contexto org** — adscripción / OU como desempate (no aplica a triada)
 5. **Sin cruce** — fila explícita en Excel con `Método de cruce: Sin cruce`
 
 Columnas obligatorias en cruces: `Método de cruce`, `Similitud`, `Estado del cruce`.
 
 Umbrales por defecto: matching 85, dudoso 70, apellido 80, cruce de unidad 70.
+
+### Triada (personas RH → correo nominal)
+
+El PDF y los Excel de `outputs/triada/` usan [`matcher.py`](../src/fge_reporte/triada/matcher.py), no el fallback `org` de `IdentityResolver`.
+
+1. Clasificar el User Download con las mismas reglas área/nominal (sin tokens de organigrama).
+2. Cruzar **solo cuentas nominales**. Un correo de área con el display name de la persona (`carpetas.zamora@` + nombre) no cuenta como cobertura.
+3. Identidad, en este orden: **CURP exacto** (1:N) → **nombre normalizado exacto** (1:N) → **fuzzy** (un match; umbrales 85 / apellidos 80 / dudoso 70).
+4. Los matches **dudosos** no entran a “con correo”.
+5. Una persona de RH = un voto. Si tiene varios nominales (p. ej. `beatriz.ortega@` y `beatriz.ortega.c@`), **con correo** si existe alguno y **con acceso** si alguno tiene `Last Sign In` parseable.
+
+| KPI del PDF | Qué cuenta |
+|-------------|------------|
+| Universo triada | Personal activo en RH con puesto AMP / PDI / Perito (menos exclusiones de mando) |
+| Correos creados | Personas con al menos un correo **nominal** cruzado (incluye cuentas Suspended) |
+| Con acceso | De esas, las que tienen al menos un ingreso registrado (no es Active vs Suspended en Admin) |
+
+Suspender o eliminar por inactividad / status GW es alcance del [inventario GW](#inventario-gw-universo-user-download), no del PDF de triada.
 
 ---
 

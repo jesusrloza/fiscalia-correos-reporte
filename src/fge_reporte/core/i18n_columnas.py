@@ -75,6 +75,7 @@ METODO_CRUCE_ES = {
     "fuzzy": "Fuzzy",
     "org": "Contexto org",
     "sin_cruce": "Sin cruce",
+    "sin_match": "Sin cruce",
 }
 
 

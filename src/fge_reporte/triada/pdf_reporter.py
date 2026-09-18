@@ -19,13 +19,13 @@ def _grafico_embudo_grupos(resumen: dict) -> plt.Figure:
     roles = ["MP", "PDI", "Perito"]
     roles_labels = ["Ministerio Público", "Policía de Investigación", "Servicios Periciales"]
     data = [[resumen[r]["total"], resumen[r]["con_correo"], resumen[r]["con_acceso"]] for r in roles]
-    df_plot = pd.DataFrame(data, index=roles_labels, columns=["Universo RH", "Correos Creados", "Cuentas Activas"])
+    df_plot = pd.DataFrame(data, index=roles_labels, columns=["Universo RH", "Correos Creados", "Con Acceso"])
     fig, ax = plt.subplots(figsize=(6.5, 2.8))
     x = range(len(roles_labels))
     width = 0.24
     rects1 = ax.bar([xi - width for xi in x], df_plot["Universo RH"], width, label="Universo RH", color=theme.AZUL_FGE)
     rects2 = ax.bar(x, df_plot["Correos Creados"], width, label="Correos Creados", color=theme.AZUL_CLARO)
-    rects3 = ax.bar([xi + width for xi in x], df_plot["Cuentas Activas"], width, label="Cuentas Activas", color=theme.VERDE)
+    rects3 = ax.bar([xi + width for xi in x], df_plot["Con Acceso"], width, label="Con Acceso", color=theme.VERDE)
     ax.set_ylabel("Cantidad de Personal", fontsize=8, fontweight="bold", color="#333333")
     theme.titulo_grafico(fig, "Embudo de Adopción de Correo por Puesto", y=0.97)
     ax.set_xticks(x)
@@ -122,7 +122,7 @@ def _grafico_frecuencia_acceso(resumen: dict, periodos) -> plt.Figure:
     ax.set_yticks(y)
     ax.set_yticklabels(etiquetas, fontsize=8, fontweight="bold")
     ax.invert_yaxis()
-    ax.set_xlabel("Porcentaje de cuentas activas (%)", fontsize=8, fontweight="bold", color="#333333")
+    ax.set_xlabel("Porcentaje de personas con acceso (%)", fontsize=8, fontweight="bold", color="#333333")
     theme.titulo_grafico(fig, "Antigüedad del Último Acceso", y=0.97)
     ax.grid(axis="x", linestyle="--", alpha=0.4)
     sns.despine(left=True, bottom=True)
@@ -178,7 +178,7 @@ def generar_pdf(df, resumen, periodos, ruta_salida: Path, fecha_ref: datetime) -
         theme.tabla_kpis_resumen([
             (f"{m_gen['total']:,}", "<b>UNIVERSO TRIADA</b><br/>Personal activo en RH"),
             (f"{m_gen['con_correo']:,}", f"<b>CORREOS CREADOS</b><br/>Cobertura: <b>{m_gen['pct_correo']}%</b>"),
-            (f"{m_gen['con_acceso']:,}", f"<b>CUENTAS ACTIVAS</b><br/>Uso Real: <b>{m_gen['pct_acceso']}%</b>"),
+            (f"{m_gen['con_acceso']:,}", f"<b>CON ACCESO</b><br/>Uso Real: <b>{m_gen['pct_acceso']}%</b>"),
         ], s),
         Spacer(1, 20),
         Paragraph("Métricas de Adopción por Grupo Operativo", s["h2"]),
@@ -239,7 +239,7 @@ def generar_pdf(df, resumen, periodos, ruta_salida: Path, fecha_ref: datetime) -
     elementos.append(theme.fig_to_image(_grafico_adopcion_uso(resumen), aspect_ratio=0.42))
     elementos.append(Spacer(1, 10))
     elementos.append(Paragraph(
-        f"De las {total_activos:,} cuentas activas, el {pct_ultimo_mes}% accedió en el último mes.", s["normal"]))
+        f"De las {total_activos:,} personas con acceso, el {pct_ultimo_mes}% accedió en el último mes.", s["normal"]))
     elementos.append(theme.fig_to_image(_grafico_frecuencia_acceso(resumen, periodos), aspect_ratio=0.38))
     elementos.append(PageBreak())
 
