@@ -59,6 +59,7 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
         "Estatus": "Estatus (RRHH)",
         "Región": "Región (RRHH)",
         "Área": "Área (RRHH)",
+        "ruta_referencia": "Ruta (referencia)",
         "Tiene Correo": "Tiene Correo",
         "email": "Correo Institucional",
         "Correos nominales": "Correos nominales",
@@ -86,17 +87,27 @@ def generar_excel_cruce(df: pd.DataFrame, ruta_salida: Path) -> Path:
     ws2 = wb.create_sheet("Matches Dudosos")
     escribir_hoja_cruce(ws2, df_dudosos, "FFC000")
 
-    df_sin_correo = df_export[df_export["Tiene Correo"] == "No"][
-        ["CURP", "Nombre (RRHH)", "Puesto (RRHH)", "Puesto Simplificado", "Estatus (RRHH)", "Región (RRHH)", "Área (RRHH)"]
+    df_sin_correo = df_export[df_export["Tiene Correo"] == "No"]
+    cols_sin_correo = [
+        c for c in [
+            "CURP", "Nombre (RRHH)", "Puesto (RRHH)", "Puesto Simplificado",
+            "Estatus (RRHH)", "Región (RRHH)", "Área (RRHH)", "Ruta (referencia)",
+        ]
+        if c in df_sin_correo.columns
     ]
     ws3 = wb.create_sheet("Sin Correo")
-    escribir_hoja_cruce(ws3, df_sin_correo, "C00000")
+    escribir_hoja_cruce(ws3, df_sin_correo[cols_sin_correo], "C00000")
 
-    df_sin_acceso = df_export[(df_export["Tiene Correo"] == "Sí") & (df_export["Ha Accedido"] == "No")][
-        ["CURP", "Nombre (RRHH)", "Puesto (RRHH)", "Puesto Simplificado", "Correo Institucional", "Región (RRHH)", "Área (RRHH)"]
+    df_sin_acceso = df_export[(df_export["Tiene Correo"] == "Sí") & (df_export["Ha Accedido"] == "No")]
+    cols_sin_acceso = [
+        c for c in [
+            "CURP", "Nombre (RRHH)", "Puesto (RRHH)", "Puesto Simplificado",
+            "Correo Institucional", "Región (RRHH)", "Área (RRHH)", "Ruta (referencia)",
+        ]
+        if c in df_sin_acceso.columns
     ]
     ws4 = wb.create_sheet("Con Correo Sin Acceso")
-    escribir_hoja_cruce(ws4, df_sin_acceso, "ED7D31")
+    escribir_hoja_cruce(ws4, df_sin_acceso[cols_sin_acceso], "ED7D31")
 
     wb.save(ruta_salida)
     print(f"  -> Excel de cruce guardado: {ruta_salida.name}")

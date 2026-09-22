@@ -8,12 +8,16 @@ Fuente de verdad de IDs, `enabled` y rutas: [`config/reportes.yaml`](../config/r
 inputs/
   google_workspace/   User_Download_*.xlsx (un solo archivo)
   rrhh/               PERSONAL ACTIVO.xlsx, ESTRUCTURA.xlsx
+                      referencia/personal_referencia.xlsx (opcional, corte viejo)
+                      archivo/  (UsuariosActivos RH.xlsx; el detector lo ignora)
   organigrama/        FGE_Correos_Organigrama_Consolidado_v5.xlsx
 ```
 
-Dejar **un solo** User Download en `google_workspace/` (la auto-detección elige por nombre alfabético). `PERSONAL ACTIVO.xlsx` se prefiere sobre `UsuariosActivos RH.xlsx`.
+Dejar **un solo** User Download en `google_workspace/` (la auto-detección elige por nombre alfabético). La fuente de puesto y adscripción es **`PERSONAL ACTIVO.xlsx`**. `UsuariosActivos RH.xlsx` no debe estar en la raíz de `rrhh/`.
 
 El catálogo v5 se descarga de Drive y se sustituye cuando el equipo lo actualice. No se regenera en `outputs/`.
+
+Pedido a RRHH del próximo export: [solicitud-rrhh-personal-activo.md](solicitud-rrhh-personal-activo.md).
 
 ### User_Download_*.xlsx
 
@@ -29,16 +33,28 @@ Lo usan todos los reportes con `requires: google_workspace`.
 
 | Campo | Valor |
 |-------|-------|
-| **Origen** | RRHH FGE — personal activo |
-| **Columnas clave** | Puesto, CURP, Estatus, Adscripción (notación corta o breadcrumb) |
+| **Origen** | RRHH FGE — plantilla vigente (se sustituye el mismo archivo) |
+| **Fuente de verdad para** | Quién está activo, puesto, adscripción corta, localidad, CURP |
+| **Columnas clave** | Puesto, CURP, ESTATUS/ESATUS, Adscripción, Localidad |
 
-Reportes: `triada_*`, `politicas_infractores`. Adscripciones cortas → ruta larga: [`config/adscripciones_map.json`](../config/adscripciones_map.json).
+Reportes: `triada_*`, `politicas_infractores`, cruce opcional de `inventario_gw`. Encabezado en fila 1. El adapter acepta el typo `ESATUS`.
+
+Ruta orgánica larga, teléfono, es titular, centro y categoría tabulador **no** salen de este archivo hoy: se pegan por CURP desde la referencia (corte jul-2026). No usar `adscripciones_map.json` como mapa 31→290.
+
+### Referencia (`rrhh/referencia/personal_referencia.xlsx`)
+
+| Campo | Valor |
+|-------|-------|
+| **Origen** | Generado **una sola vez** desde `UsuariosActivos RH.xlsx` + `ESTRUCTURA.xlsx` |
+| **Uso** | Columnas `*_referencia`; nunca pisan el puesto de PA |
+| **Cómo (re)generar** | `python -m src.fge_reporte.core.construir_referencia_rrhh` (no es un reporte de `run`) |
 
 ### ESTRUCTURA.xlsx
 
 | Campo | Valor |
 |-------|-------|
-| **Origen** | RRHH — titulares en cargos de estructura |
+| **Origen** | Plantilla única de titulares / cargos de estructura (no se actualiza con la plantilla diaria) |
+| **Estado** | Deprecada para personal; se conserva en la raíz solo para `estructura_*` |
 
 Reportes: `estructura_*`, `politicas_infractores`, enriquecimiento de `organigrama_sin_correo_area`. Puestos: [`config/puestos_estructura.json`](../config/puestos_estructura.json).
 

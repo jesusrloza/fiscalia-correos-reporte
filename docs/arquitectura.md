@@ -60,7 +60,7 @@ fiscalia-correos-reporte/
 | [`config/dominio/`](../config/dominio/) | Triada, clasificación de correos, umbrales |
 | [`config/puestos_estructura.json`](../config/puestos_estructura.json) | Puestos en reporte estructura |
 | [`config/politicas_correo.json`](../config/politicas_correo.json) | Reglas de políticas |
-| [`config/adscripciones_map.json`](../config/adscripciones_map.json) | Adscripción corta → ruta larga |
+| [`config/adscripciones_map.json`](../config/adscripciones_map.json) | Histórico; rutas por CURP en `rrhh/referencia/` |
 
 Reglas en el YAML: `all` (AND), `any` (OR), operadores `eq`, `gt`, `in`, etc. Lógica compleja (duplicados, mixto área/nominal) va a evaluadores nombrados en [`core/rules/evaluators.py`](../src/fge_reporte/core/rules/evaluators.py).
 

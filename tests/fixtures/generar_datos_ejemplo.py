@@ -13,7 +13,6 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
-from openpyxl import Workbook
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DEST = Path(__file__).resolve().parent / "sample_inputs"
@@ -81,36 +80,27 @@ def main() -> None:
             puesto = puestos_excl[i - (len(nombres) - 2)]
         else:
             puesto = random.choice(puestos_triada)
+        partes = nombre.split()
         registros.append({
-            "N°": i + 1,
-            "Región": random.choice(regiones),
-            "Área": "Coordinación de Policía de Investigación" if "POLIC" in puesto else "Servicios Periciales",
-            "Nombre": nombre,
+            "NO.": i + 1,
+            "ADSCRIPCIÓN": (
+                "COORDINACIÓN DE POLICÍA DE INVESTIGACIÓN"
+                if "POLIC" in puesto
+                else "COORDINACIÓN DE SERVICIOS PERICIALES"
+            ),
+            "LOCALIDAD": random.choice(regiones),
+            "PATERNO": partes[-2] if len(partes) >= 2 else "",
+            "MATERNO": partes[-1] if len(partes) >= 1 else "",
+            "NOMBRES": " ".join(partes[:-2]) if len(partes) > 2 else partes[0],
             "CURP": f"{nombre[:4].upper()}{random.randint(700000, 990000)}HMNCBB{random.randint(10, 99):02d}",
-            "telefono": f"443{random.randint(1000000, 9999999)}",
-            "Puesto": puesto,
-            "Es titular": random.choice(["Sí", "No"]),
-            "Estatus": "Activo" if i < len(nombres) - 3 else random.choice(["Activo", "Inactivo"]),
-            "Fecha de Ingreso": (datetime(2015, 1, 1) + timedelta(days=random.randint(0, 3500))).strftime("%d/%m/%Y"),
-            "Dato general": "",
+            "PUESTO": puesto.replace('"', ""),
+            "ESATUS": "ACTIVO" if i < len(nombres) - 3 else random.choice(["ACTIVO", "INACTIVO"]),
+            "FECHA INGRESO": (datetime(2015, 1, 1) + timedelta(days=random.randint(0, 3500))).strftime("%d/%m/%Y"),
         })
 
     df_rrhh = pd.DataFrame(registros)
-
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Personal"
-    ws.merge_cells("A2:F3")
-    ws["A2"] = "FISCALÍA GENERAL DEL ESTADO DE MICHOACÁN"
-    ws["A5"] = "Listado de Personal"
-    for j, col in enumerate(df_rrhh.columns, 1):
-        ws.cell(row=7, column=j, value=col)
-    for i, (_, row) in enumerate(df_rrhh.iterrows(), 8):
-        for j, val in enumerate(row, 1):
-            ws.cell(row=i, column=j, value=val)
-
-    ruta_rrhh = rrhh_dir / "UsuariosActivos RH.xlsx"
-    wb.save(ruta_rrhh)
+    ruta_rrhh = rrhh_dir / "PERSONAL ACTIVO.xlsx"
+    df_rrhh.to_excel(ruta_rrhh, index=False)
     print(f"{ruta_rrhh.relative_to(REPO_ROOT)}: {len(df_rrhh)} registros")
 
     gw_registros = []

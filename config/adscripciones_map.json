@@ -1,4 +1,4 @@
 {
-  "_comentario": "Mapeo adscripción corta (RRHH v2) → notación larga breadcrumb. Completar con fiscalia-reporte run y hoja Sin mapear.",
+  "_comentario": "Histórico: adscripción corta → breadcrumb. Ya no se usa para personal; la ruta vive en inputs/rrhh/referencia/personal_referencia.xlsx (join por CURP).",
   "mapeos": {}
 }

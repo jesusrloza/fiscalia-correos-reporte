@@ -23,7 +23,7 @@ pip install -e .
 | Carpeta | Archivos |
 |---------|----------|
 | `google_workspace/` | `User_Download_*.xlsx` |
-| `rrhh/` | `PERSONAL ACTIVO.xlsx` o `UsuariosActivos RH.xlsx`, `ESTRUCTURA.xlsx` |
+| `rrhh/` | `PERSONAL ACTIVO.xlsx`, `ESTRUCTURA.xlsx` (deprecada para personal); opcional `referencia/` |
 | `organigrama/` | `FGE_Correos_Organigrama_Consolidado_v5.xlsx` |
 
 Ver [docs/insumos-y-salidas.md](docs/insumos-y-salidas.md).
@@ -73,7 +73,7 @@ Guía: [docs/insumos-y-salidas.md](docs/insumos-y-salidas.md) · [docs/guia-oper
 | [`config/dominio/`](config/dominio/) | Triada, clasificación correos, umbrales |
 | [`config/puestos_estructura.json`](config/puestos_estructura.json) | Puestos en reporte estructura |
 | [`config/politicas_correo.json`](config/politicas_correo.json) | Reglas de políticas |
-| [`config/adscripciones_map.json`](config/adscripciones_map.json) | Adscripción corta → ruta larga |
+| [`config/adscripciones_map.json`](config/adscripciones_map.json) | Histórico; las rutas van por CURP en `referencia/` |
 
 ---
 

@@ -67,6 +67,8 @@ def _registro_personal(row: pd.Series) -> dict:
         "adscripcion": _campo_rrhh(row, "adscripcion", "Área", "area"),
         "categoria": _campo_rrhh(row, "categoria", "Categoría"),
         "curp_rrhh": _texto(_campo_rrhh(row, "CURP", "curp")).upper() or None,
+        "ruta_referencia": _campo_rrhh(row, "ruta_referencia"),
+        "centro_referencia": _campo_rrhh(row, "centro_referencia"),
     }
 
 
@@ -105,6 +107,7 @@ def cruzar_rrhh_exacto(
     idx_curp_e, idx_nombre_e = _construir_indices_rrhh(df_estructura, _registro_estructura)
 
     puestos, adscripciones, categorias, curps, metodos = [], [], [], [], []
+    rutas_ref, centros_ref = [], []
     titulares, puestos_e, adscripciones_e = [], [], []
 
     for _, row in df_gw.iterrows():
@@ -127,11 +130,15 @@ def cruzar_rrhh_exacto(
             adscripciones.append(personal.get("adscripcion"))
             categorias.append(personal.get("categoria"))
             curps.append(personal.get("curp_rrhh"))
+            rutas_ref.append(personal.get("ruta_referencia"))
+            centros_ref.append(personal.get("centro_referencia"))
         else:
             puestos.append(None)
             adscripciones.append(None)
             categorias.append(None)
             curps.append(None)
+            rutas_ref.append(None)
+            centros_ref.append(None)
         metodos.append(metodo)
 
         estructura = None
@@ -158,6 +165,8 @@ def cruzar_rrhh_exacto(
     out["adscripcion"] = adscripciones
     out["categoria"] = categorias
     out["curp_rrhh"] = curps
+    out["ruta_referencia"] = rutas_ref
+    out["centro_referencia"] = centros_ref
     out["metodo_cruce_rrhh"] = metodos
     out["es_titular_estructura"] = titulares
     out["puesto_estructura"] = puestos_e

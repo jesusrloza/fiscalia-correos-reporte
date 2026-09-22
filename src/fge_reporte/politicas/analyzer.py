@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from config import INPUTS_DIR, RRHH_HEADER_ROW, SOLO_ACTIVOS, COLUMNA_ESTATUS, VALOR_ACTIVO, POLITICAS_CORREO_CONFIG
+from config import INPUTS_DIR, SOLO_ACTIVOS, COLUMNA_ESTATUS, VALOR_ACTIVO, POLITICAS_CORREO_CONFIG
 from src.fge_reporte.common.gw_loader import cargar_user_download, preparar_nombres_user_download
 from src.fge_reporte.common.text import normalizar_nombre
 from src.fge_reporte.estructura.duplicados import duplicados_por_area, duplicados_por_persona
@@ -34,7 +34,14 @@ def _regla_por_id(reglas: list[dict], regla_id: str) -> dict | None:
 
 def evaluar_prof_especializado(df_rrhh: pd.DataFrame, df_gw: pd.DataFrame, regla: dict) -> list[dict]:
     categorias = set(regla.get("categorias_excluidas", [3]))
-    col_cat = next((c for c in df_rrhh.columns if "categor" in c.lower()), None)
+    col_cat = next(
+        (
+            c
+            for c in df_rrhh.columns
+            if "categor" in str(c).lower() and not str(c).lower().endswith("_referencia")
+        ),
+        None,
+    )
     col_curp = next((c for c in df_rrhh.columns if "curp" in c.lower()), None)
     if not col_cat:
         return []
@@ -185,7 +192,7 @@ def evaluar_titular_area_nominal(df_estructura: pd.DataFrame, df_gw: pd.DataFram
 def evaluar_todas(reglas: list[dict] | None = None) -> pd.DataFrame:
     reglas = reglas or cargar_politicas()
     df_gw = preparar_nombres_user_download(cargar_user_download(INPUTS_DIR, None))
-    df_rrhh = cargar_rrhh(INPUTS_DIR, None, RRHH_HEADER_ROW)
+    df_rrhh = cargar_rrhh(INPUTS_DIR, None, None)
     if SOLO_ACTIVOS and COLUMNA_ESTATUS in df_rrhh.columns:
         df_rrhh = df_rrhh[df_rrhh[COLUMNA_ESTATUS].astype(str).str.strip().str.lower() == VALOR_ACTIVO.lower()]
 

@@ -8,7 +8,7 @@ from typing import Any
 
 import pandas as pd
 
-from config import INPUTS_DIR, RRHH_HEADER_ROW
+from config import INPUTS_DIR
 from src.fge_reporte.common.gw_loader import (
     cargar_user_download,
     detectar_archivo_organigrama,
@@ -20,6 +20,7 @@ from src.fge_reporte.core.adscripcion_resolver import AdscripcionResolver
 from src.fge_reporte.core.config_loader import AppConfig
 from src.fge_reporte.core.identity_resolver import IdentityResolver
 from src.fge_reporte.core.personal_activo_adapter import cargar_personal_activo
+from src.fge_reporte.core.referencia_rrhh import unir_referencia_si_existe
 from src.fge_reporte.estructura.loader import cargar_estructura_rrhh
 
 
@@ -51,7 +52,8 @@ class DataContext:
             archivo = self.config.inputs.get("rrhh_personal")
             arg = None if archivo == "auto" else archivo
             ruta = detectar_archivo_rrhh_personal(self.inputs_dir, arg)
-            df = cargar_personal_activo(ruta, adscripcion_resolver=self.adscripcion_resolver)
+            df = cargar_personal_activo(ruta, adscripcion_resolver=None)
+            df = unir_referencia_si_existe(df, self.inputs_dir)
             gs = self.config.global_settings
             if gs.get("solo_activos", True):
                 col_est = gs.get("columna_estatus", "Estatus")

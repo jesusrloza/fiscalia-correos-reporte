@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import pandas as pd
 
-from src.fge_reporte.common.text import normalizar_nombre
-
 # v1: UsuariosActivos RH.xlsx — header fila 6, columna Área con breadcrumb
 # v2: PERSONAL ACTIVO.xlsx — adscripción corta, columnas pueden variar
 
@@ -14,30 +12,39 @@ _COLUMNAS_V1 = {
     "materno": ["materno", "ap. materno", "ap materno"],
     "curp": ["curp"],
     "puesto": ["puesto"],
-    "estatus": ["estatus"],
+    "estatus": ["estatus", "esatus"],
     "categoria": ["categor", "categoria"],
     "area": ["area", "área"],
-    "region": ["region", "región"],
+    "region": ["region", "región", "localidad"],
     "adscripcion": ["adscripcion", "adscripción"],
 }
 
 
-def _detectar_header_row(ruta, candidatos: tuple[int, ...] = (0, 1, 4, 5, 6)) -> int:
-    import pandas as pd
+def columnas_parecen_personal(columnas: list[str]) -> bool:
+    cols = [str(c).strip().lower() for c in columnas]
+    tiene_puesto = any("puesto" in c for c in cols)
+    tiene_id = any("curp" in c for c in cols) or any(
+        "estatus" in c or "esatus" in c for c in cols
+    )
+    return tiene_puesto and tiene_id
+
+
+def detectar_header_row(ruta, candidatos: tuple[int, ...] = (0, 1, 4, 5, 6)) -> int:
     from pathlib import Path
 
     path = Path(ruta)
     for row in candidatos:
         try:
             df = pd.read_excel(path, header=row, nrows=2, engine="openpyxl")
-            cols = [str(c).strip().lower() for c in df.columns]
-            tiene_puesto = any("puesto" in c for c in cols)
-            tiene_id = any("curp" in c for c in cols) or any("estatus" in c for c in cols)
-            if tiene_puesto and tiene_id:
+            if columnas_parecen_personal(list(df.columns)):
                 return row
         except Exception:
             continue
     return 6
+
+
+def _detectar_header_row(ruta, candidatos: tuple[int, ...] = (0, 1, 4, 5, 6)) -> int:
+    return detectar_header_row(ruta, candidatos)
 
 
 def _mapear_columna(columns: list[str], keys: list[str]) -> str | None:
@@ -80,14 +87,7 @@ def normalizar_personal_activo(df: pd.DataFrame, adscripcion_resolver=None) -> p
     elif "adscripcion" not in out.columns and "area" in out.columns:
         out["adscripcion"] = out["area"]
 
-    if adscripcion_resolver is not None and "adscripcion" in out.columns:
-        out = adscripcion_resolver.aplicar_columna(out, "adscripcion", "adscripcion_larga")
-        if "area" in out.columns:
-            mask = out["area"].astype(str).str.contains(" -> ", na=False)
-            out.loc[~mask, "area"] = out.loc[~mask, "adscripcion_larga"].where(
-                out.loc[~mask, "adscripcion_larga"].astype(str).str.len() > 0,
-                out.loc[~mask, "area"],
-            )
+    # Adscripción corta de PA es el Área vigente. El breadcrumb va en ruta_referencia.
 
     # Nombre display para compatibilidad triada
     if "Nombre" not in out.columns:

@@ -48,6 +48,8 @@ COLUMNAS_ES = {
     "ids_organigrama_v5": "IDs organigrama v5",
     "nominal_en_catalogo_v5": "Nominal en catálogo v5",
     "curp_rrhh": "CURP",
+    "ruta_referencia": "Ruta (referencia)",
+    "centro_referencia": "Centro (referencia)",
     "metodo_cruce_rrhh": "Método de cruce RRHH",
     "es_titular_estructura": "Titular estructura",
     "puesto_estructura": "Puesto estructura",

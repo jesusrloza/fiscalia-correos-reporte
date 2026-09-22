@@ -62,9 +62,12 @@ def test_personal_activo_normaliza_area():
         "puesto": ["MINISTERIO PÚBLICO"],
         "curp": ["ABCD123456HDFRRR09"],
         "estatus": ["Activo"],
+        "localidad": ["MORELIA"],
     })
     out = normalizar_personal_activo(df)
     assert "area" in out.columns or "Área" in out.columns
+    assert "Región" in out.columns
+    assert out.iloc[0]["Región"] == "MORELIA"
 
 
 def test_i18n_estado_cruce():

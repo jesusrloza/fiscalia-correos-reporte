@@ -24,8 +24,12 @@ OUTPUTS_GW_DIR = OUTPUTS_DIR / "google_workspace"
 
 # Nombres de archivos de entrada (None = auto-detectar)
 RRHH_FILE = None
-RRHH_PERSONAL_FILE = "UsuariosActivos RH.xlsx"
-RRHH_PERSONAL_FILE_V2 = "PERSONAL ACTIVO.xlsx"
+RRHH_PERSONAL_FILE = "PERSONAL ACTIVO.xlsx"
+RRHH_PERSONAL_FILE_LEGACY = "UsuariosActivos RH.xlsx"
+RRHH_PERSONAL_FILE_V2 = "PERSONAL ACTIVO.xlsx"  # alias
+RRHH_REFERENCIA_SUBDIR = "referencia"
+RRHH_REFERENCIA_FILE = "personal_referencia.xlsx"
+RRHH_ARCHIVO_SUBDIR = "archivo"
 USER_DOWNLOAD_FILE = None
 ORGANIGRAMA_FILE = "FGE_Correos_Organigrama_Consolidado_v5.xlsx"
 ESTRUCTURA_FILE = None

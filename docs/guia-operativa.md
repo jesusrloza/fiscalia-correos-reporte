@@ -4,14 +4,16 @@ Ejecutar cada vez que se actualicen los insumos en `inputs/`. El flujo es on-dem
 
 ## 1. Actualizar insumos
 
-Colocar **un solo** archivo de cada tipo:
+Colocar **un solo** archivo de cada tipo vivo:
 
 - `inputs/google_workspace/User_Download_*.xlsx`
-- `inputs/rrhh/PERSONAL ACTIVO.xlsx` (o `UsuariosActivos RH.xlsx`)
-- `inputs/rrhh/ESTRUCTURA.xlsx`
+- `inputs/rrhh/PERSONAL ACTIVO.xlsx` (fuente de puesto y adscripción)
+- `inputs/rrhh/ESTRUCTURA.xlsx` (solo reportes `estructura_*`; plantilla deprecada)
 - `inputs/organigrama/FGE_Correos_Organigrama_Consolidado_v5.xlsx`
 
-Detalle de columnas y reportes que los usan: [insumos-y-salidas.md](insumos-y-salidas.md).
+Opcional: `inputs/rrhh/referencia/personal_referencia.xlsx` (rutas y campos del corte anterior). `UsuariosActivos RH.xlsx` va en `inputs/rrhh/archivo/`; el detector no lo lee.
+
+Próximo pedido a RRHH: [solicitud-rrhh-personal-activo.md](solicitud-rrhh-personal-activo.md).
 
 ## 2. Validar
 

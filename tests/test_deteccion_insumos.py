@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from openpyxl import Workbook
 
-from config import RRHH_HEADER_ROW, RRHH_PERSONAL_FILE
+from config import RRHH_HEADER_ROW, RRHH_PERSONAL_FILE, RRHH_PERSONAL_FILE_LEGACY
 
 _ENCABEZADOS_V5 = [
     "ID", "Unidad Responsable", "Unidad Ejecutora", "Unidad Informante", "Unidad Final",
@@ -14,13 +14,27 @@ _ENCABEZADOS_V5 = [
 ]
 
 
-def _escribir_rrhh_personal(ruta: Path) -> None:
+def _escribir_rrhh_personal_pa(ruta: Path) -> None:
+    wb = Workbook()
+    ws = wb.active
+    ws.append([
+        "NO.", "ADSCRIPCIÓN", "LOCALIDAD", "PATERNO", "MATERNO",
+        "NOMBRES", "CURP", "PUESTO", "ESATUS", "FECHA INGRESO",
+    ])
+    ws.append([
+        1, "FISCALÍA REGIONAL", "MORELIA", "PEREZ", "LOPEZ",
+        "JUAN", "PELJ800101HDFRRN09", "PERITO A", "ACTIVO", "2015-01-01",
+    ])
+    wb.save(ruta)
+
+
+def _escribir_rrhh_personal_ua(ruta: Path) -> None:
     wb = Workbook()
     ws = wb.active
     for _ in range(RRHH_HEADER_ROW):
-        ws.append([f"meta"])
-    ws.append(["Nombre", "CURP", "Puesto", "Estatus"])
-    ws.append(["JUAN PEREZ LOPEZ", "CURP123", "PERITO A", "Activo"])
+        ws.append(["meta"])
+    ws.append(["Nombre", "CURP", "Puesto", "Estatus", "Área"])
+    ws.append(["JUAN PEREZ LOPEZ", "PELJ800101HDFRRN09", 'PERITO "A"', "Activo", "Servicios Periciales -> Unidad - 1"])
     wb.save(ruta)
 
 
@@ -47,7 +61,7 @@ def _escribir_user_download(ruta: Path) -> None:
     ).to_csv(ruta, index=False)
 
 
-def _layout_insumos(base: Path, *, con_rrhh: bool = True) -> Path:
+def _layout_insumos(base: Path, *, con_rrhh: bool = True, con_ua: bool = False) -> Path:
     rrhh_dir = base / "rrhh"
     org_dir = base / "organigrama"
     gw_dir = base / "google_workspace"
@@ -58,40 +72,82 @@ def _layout_insumos(base: Path, *, con_rrhh: bool = True) -> Path:
     _escribir_organigrama_v5(org_dir / "FGE_Correos_Organigrama_Consolidado_v5.xlsx")
     _escribir_user_download(gw_dir / "User_Download_test.csv")
     if con_rrhh:
-        _escribir_rrhh_personal(rrhh_dir / RRHH_PERSONAL_FILE)
+        _escribir_rrhh_personal_pa(rrhh_dir / RRHH_PERSONAL_FILE)
+    if con_ua:
+        _escribir_rrhh_personal_ua(rrhh_dir / RRHH_PERSONAL_FILE_LEGACY)
     return base
 
 
+def _patch_rrhh(monkeypatch, inputs: Path) -> None:
+    import config
+    from src.fge_reporte.common import gw_loader
+
+    monkeypatch.setattr(config, "INPUTS_DIR", inputs)
+    monkeypatch.setattr(config, "INPUTS_RRHH_DIR", inputs / "rrhh")
+    monkeypatch.setattr(config, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
+    monkeypatch.setattr(config, "INPUTS_GW_DIR", inputs / "google_workspace")
+    monkeypatch.setattr(gw_loader, "INPUTS_DIR", inputs)
+    monkeypatch.setattr(gw_loader, "INPUTS_RRHH_DIR", inputs / "rrhh")
+    monkeypatch.setattr(gw_loader, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
+    monkeypatch.setattr(gw_loader, "INPUTS_GW_DIR", inputs / "google_workspace")
+
+
 class TestDeteccionRRHH:
-    def test_prefer_usuarios_activos_sobre_organigrama(self, tmp_path, monkeypatch):
-        import config
+    def test_elige_personal_activo(self, tmp_path, monkeypatch):
         from src.fge_reporte.common import gw_loader
 
         inputs = _layout_insumos(tmp_path)
-        monkeypatch.setattr(config, "INPUTS_DIR", inputs)
-        monkeypatch.setattr(config, "INPUTS_RRHH_DIR", inputs / "rrhh")
-        monkeypatch.setattr(config, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
-        monkeypatch.setattr(config, "INPUTS_GW_DIR", inputs / "google_workspace")
-        monkeypatch.setattr(gw_loader, "INPUTS_DIR", inputs)
-        monkeypatch.setattr(gw_loader, "INPUTS_RRHH_DIR", inputs / "rrhh")
-        monkeypatch.setattr(gw_loader, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
-        monkeypatch.setattr(gw_loader, "INPUTS_GW_DIR", inputs / "google_workspace")
-
+        _patch_rrhh(monkeypatch, inputs)
         ruta = gw_loader.detectar_archivo_rrhh_personal(inputs)
         assert ruta.name == RRHH_PERSONAL_FILE
 
-    def test_sin_usuarios_activos_no_usa_organigrama(self, tmp_path, monkeypatch):
-        import config
+    def test_pa_gana_aunque_exista_ua(self, tmp_path, monkeypatch):
+        from src.fge_reporte.common import gw_loader
+
+        inputs = _layout_insumos(tmp_path, con_ua=True)
+        _patch_rrhh(monkeypatch, inputs)
+        ruta = gw_loader.detectar_archivo_rrhh_personal(inputs)
+        assert ruta.name == RRHH_PERSONAL_FILE
+
+    def test_fallback_solo_ua_en_raiz(self, tmp_path, monkeypatch):
+        from src.fge_reporte.common import gw_loader
+
+        inputs = _layout_insumos(tmp_path, con_rrhh=False, con_ua=True)
+        _patch_rrhh(monkeypatch, inputs)
+        ruta = gw_loader.detectar_archivo_rrhh_personal(inputs)
+        assert ruta.name == RRHH_PERSONAL_FILE_LEGACY
+
+    def test_ua_en_archivo_no_se_elige(self, tmp_path, monkeypatch):
         from src.fge_reporte.common import gw_loader
 
         inputs = _layout_insumos(tmp_path, con_rrhh=False)
-        monkeypatch.setattr(config, "INPUTS_DIR", inputs)
-        monkeypatch.setattr(config, "INPUTS_RRHH_DIR", inputs / "rrhh")
-        monkeypatch.setattr(gw_loader, "INPUTS_DIR", inputs)
-        monkeypatch.setattr(gw_loader, "INPUTS_RRHH_DIR", inputs / "rrhh")
-
+        archivo = inputs / "rrhh" / "archivo"
+        archivo.mkdir()
+        _escribir_rrhh_personal_ua(archivo / RRHH_PERSONAL_FILE_LEGACY)
+        _patch_rrhh(monkeypatch, inputs)
         with pytest.raises(FileNotFoundError, match=RRHH_PERSONAL_FILE):
             gw_loader.detectar_archivo_rrhh_personal(inputs)
+
+    def test_sin_personal_no_usa_organigrama(self, tmp_path, monkeypatch):
+        from src.fge_reporte.common import gw_loader
+
+        inputs = _layout_insumos(tmp_path, con_rrhh=False)
+        _patch_rrhh(monkeypatch, inputs)
+        with pytest.raises(FileNotFoundError, match=RRHH_PERSONAL_FILE):
+            gw_loader.detectar_archivo_rrhh_personal(inputs)
+
+    def test_estructura_en_archivo_no_se_elige(self, tmp_path, monkeypatch):
+        from src.fge_reporte.common import gw_loader
+
+        inputs = _layout_insumos(tmp_path, con_rrhh=False)
+        archivo = inputs / "rrhh" / "archivo"
+        archivo.mkdir()
+        pd.DataFrame({"CATEGORIA": [1], "PATERNO": ["X"], "PUESTO": ["Y"]}).to_excel(
+            archivo / "ESTRUCTURA.xlsx", index=False
+        )
+        _patch_rrhh(monkeypatch, inputs)
+        with pytest.raises(FileNotFoundError, match="ESTRUCTURA"):
+            gw_loader.detectar_archivo_estructura_rrhh(inputs)
 
 
 class TestDeteccionGW:
@@ -127,15 +183,10 @@ class TestDeteccionGW:
 
 class TestDeteccionOrganigrama:
     def test_detecta_v5_en_inputs_organigrama(self, tmp_path, monkeypatch):
-        import config
         from src.fge_reporte.common import gw_loader
 
         inputs = _layout_insumos(tmp_path)
-        monkeypatch.setattr(config, "INPUTS_DIR", inputs)
-        monkeypatch.setattr(config, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
-        monkeypatch.setattr(gw_loader, "INPUTS_DIR", inputs)
-        monkeypatch.setattr(gw_loader, "INPUTS_ORGANIGRAMA_DIR", inputs / "organigrama")
-
+        _patch_rrhh(monkeypatch, inputs)
         ruta = gw_loader.detectar_archivo_organigrama(inputs, None)
         assert ruta.name == "FGE_Correos_Organigrama_Consolidado_v5.xlsx"
 

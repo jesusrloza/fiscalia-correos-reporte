@@ -11,10 +11,16 @@ from config import (
     INPUTS_LEGACY_RAW_DIR,
     INPUTS_ORGANIGRAMA_DIR,
     INPUTS_RRHH_DIR,
-    RRHH_HEADER_ROW,
     RRHH_PERSONAL_FILE,
+    RRHH_PERSONAL_FILE_LEGACY,
 )
 from src.fge_reporte.common.text import normalizar_nombre
+from src.fge_reporte.core.personal_activo_adapter import (
+    columnas_parecen_personal,
+    detectar_header_row,
+)
+
+_RRHH_SKIP_SUBDIRS = frozenset({"archivo", "referencia"})
 
 _LEGACY_RAW_WARNED = False
 _LEGACY_GENERATED_WARNED = False
@@ -76,6 +82,9 @@ def _resolver_ruta(nombre: str | Path, bases: list[Path]) -> Path | None:
 
 
 def _esta_en_directorio_excluido(f: Path) -> bool:
+    parts_lower = {p.lower() for p in f.parts}
+    if parts_lower & _RRHH_SKIP_SUBDIRS:
+        return True
     for excluido in _directorios_excluidos():
         try:
             f.relative_to(excluido)
@@ -157,42 +166,38 @@ def _es_archivo_organigrama(nombre: str) -> bool:
 
 def _columnas_rrhh_personal(ruta: Path, header_row: int) -> list[str]:
     df = pd.read_excel(ruta, header=header_row, nrows=1, engine="openpyxl")
-    return [str(c).strip().lower() for c in df.columns]
+    return [str(c).strip() for c in df.columns]
 
 
-def _validar_rrhh_personal(ruta: Path, header_row: int = RRHH_HEADER_ROW) -> None:
+def _validar_rrhh_personal(ruta: Path, header_row: int | None = None) -> None:
+    if header_row is None:
+        header_row = detectar_header_row(ruta)
     columnas = _columnas_rrhh_personal(ruta, header_row)
-    tiene_puesto = any("puesto" in c for c in columnas)
-    tiene_curp_o_estatus = any("curp" in c for c in columnas) or any("estatus" in c for c in columnas)
-    if not (tiene_puesto and tiene_curp_o_estatus):
+    if not columnas_parecen_personal(columnas):
         raise ValueError(
-            f"El archivo {ruta.name} no parece ser UsuariosActivos RH "
+            f"El archivo {ruta.name} no parece ser personal activo de RRHH "
             f"(se esperan columnas Puesto y CURP/Estatus). "
-            f"Coloque el export de personal en inputs/rrhh/{RRHH_PERSONAL_FILE}"
+            f"Coloque el export en inputs/rrhh/{RRHH_PERSONAL_FILE}"
         )
 
 
 def detectar_archivo_rrhh_personal(inputs_dir: Path, archivo: str | None = None) -> Path:
     """Detecta el Excel de personal activo (triada/políticas), acotado a inputs/rrhh/."""
-    from config import RRHH_PERSONAL_FILE_V2
-
     bases = _bases_rrhh_personal(inputs_dir)
-    nombre = archivo or RRHH_PERSONAL_FILE
 
     if archivo:
         ruta = _resolver_ruta(archivo, bases)
-        if ruta:
+        if ruta and not _esta_en_directorio_excluido(ruta):
             _validar_rrhh_personal(ruta)
             return ruta
         raise FileNotFoundError(
             f"No se encontró RRHH personal: {archivo}. "
-            f"Se espera en inputs/rrhh/"
+            f"Se espera en inputs/rrhh/{RRHH_PERSONAL_FILE}"
         )
 
-    # Preferir PERSONAL ACTIVO.xlsx (v2) si existe
-    for preferido in (RRHH_PERSONAL_FILE_V2, RRHH_PERSONAL_FILE):
+    for preferido in (RRHH_PERSONAL_FILE, RRHH_PERSONAL_FILE_LEGACY):
         ruta = _resolver_ruta(preferido, bases)
-        if ruta:
+        if ruta and not _esta_en_directorio_excluido(ruta):
             try:
                 _validar_rrhh_personal(ruta)
                 return ruta
@@ -205,6 +210,8 @@ def detectar_archivo_rrhh_personal(inputs_dir: Path, archivo: str | None = None)
             continue
         for f in sorted(base.glob("*.xlsx")):
             if f.name.startswith("~$") or _es_archivo_organigrama(f.name):
+                continue
+            if _esta_en_directorio_excluido(f):
                 continue
             name_lower = f.name.lower()
             if any(k in name_lower for k in _RRHH_PERSONAL_KEYS):

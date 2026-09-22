@@ -4,6 +4,7 @@ from pathlib import Path
 from src.fge_reporte.common.gw_loader import detectar_archivo_rrhh_personal
 from src.fge_reporte.core.adscripcion_resolver import AdscripcionResolver
 from src.fge_reporte.core.personal_activo_adapter import cargar_personal_activo
+from src.fge_reporte.core.referencia_rrhh import unir_referencia_si_existe
 
 
 def cargar_rrhh(
@@ -14,5 +15,7 @@ def cargar_rrhh(
 ):
     ruta = detectar_archivo_rrhh_personal(inputs_dir, archivo)
     print(f"  -> RRHH: {ruta.name}")
-    resolver = adscripcion_resolver or AdscripcionResolver()
-    return cargar_personal_activo(ruta, header_row=header_row, adscripcion_resolver=resolver)
+    df = cargar_personal_activo(
+        ruta, header_row=header_row, adscripcion_resolver=adscripcion_resolver
+    )
+    return unir_referencia_si_existe(df, inputs_dir)
