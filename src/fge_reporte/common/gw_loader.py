@@ -1,5 +1,7 @@
 """Carga de archivos de Google Workspace (User Download) e insumos externos."""
+import re
 import warnings
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -323,6 +325,22 @@ def detectar_archivo_estructura_rrhh(inputs_dir: Path, archivo: str | None = Non
     raise FileNotFoundError(f"No se encontró ESTRUCTURA.xlsx en {inputs_dir}")
 
 
+_RE_FECHA_USER_DOWNLOAD = re.compile(r"(\d{2})(\d{2})(\d{4})_(\d{2})(\d{2})(\d{2})")
+
+
+def _clave_recencia_user_download(ruta: Path) -> tuple[datetime, float]:
+    """Fecha DDMMYYYY_HHMMSS del nombre del export; si no cuadra, la fecha de modificación."""
+    mtime = ruta.stat().st_mtime
+    m = _RE_FECHA_USER_DOWNLOAD.search(ruta.name)
+    if m:
+        d, mo, y, h, mi, s = (int(g) for g in m.groups())
+        try:
+            return datetime(y, mo, d, h, mi, s), mtime
+        except ValueError:
+            pass
+    return datetime.fromtimestamp(mtime), mtime
+
+
 def detectar_user_download(inputs_dir: Path, archivo: str | None) -> Path:
     bases = _bases_user_download(inputs_dir)
     if archivo:
@@ -345,7 +363,7 @@ def detectar_user_download(inputs_dir: Path, archivo: str | None) -> Path:
                 candidatos.append(f)
 
     if candidatos:
-        return sorted(candidatos, key=lambda p: p.name.lower())[0]
+        return max(candidatos, key=_clave_recencia_user_download)
 
     for base in bases:
         if not base.is_dir():
